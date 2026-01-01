@@ -2,9 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { ShoppingBag, Sparkles, Loader } from 'lucide-react';
-import Image from 'next/image';
 import ProductCard from '../cards/ProductCard';
-import { API_URL } from '@/utils/api';
 
 interface Offer {
   id: string;
@@ -38,7 +36,7 @@ const HomePage: React.FC<HomePageProps> = ({ onProductClick, onNavigate }) => {
     const fetchOffers = async () => {
       try {
         setIsLoading(true);
-        const response = await fetch(`${API_URL}/api/offers/featured`);
+        const response = await fetch('/api/offers/featured');
         if (response.ok) {
           const data = await response.json();
           setFeaturedOffers(data);
@@ -98,12 +96,11 @@ const HomePage: React.FC<HomePageProps> = ({ onProductClick, onNavigate }) => {
             <div className="relative hidden md:block w-[450px] h-[450px] animate-in zoom-in duration-1000">
               <div className="absolute inset-0 bg-gradient-to-t from-ray-blue via-transparent to-transparent z-20"></div>
               <div className="relative w-full h-full transform rotate-[-6deg] hover:rotate-0 transition duration-700 z-10 group">
-                <Image 
-                  src="https://images.unsplash.com/photo-1556742049-0cfed4f7a07d?auto=format&fit=crop&w=800&q=80" 
-                  alt="App Experience" 
-                  fill
-                  className="rounded-3xl shadow-2xl border-4 border-white/10 object-cover group-hover:scale-105 transition duration-700"
-                  priority
+                <img
+                  src="/api/placeholder/800/800"
+                  alt="App Experience"
+                  className="absolute inset-0 w-full h-full rounded-3xl shadow-2xl border-4 border-white/10 object-cover group-hover:scale-105 transition duration-700"
+                  loading="eager"
                 />
               </div>
               <div className="absolute -bottom-10 -left-10 bg-white p-4 rounded-2xl shadow-xl z-30 animate-bounce-slow">

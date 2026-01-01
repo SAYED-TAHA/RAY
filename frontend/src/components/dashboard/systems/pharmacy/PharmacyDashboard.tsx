@@ -1,3 +1,4 @@
+"use client";
 
 import React, { useState } from 'react';
 import { 
@@ -10,13 +11,9 @@ import Header from '../../shared/layout/Header';
 import MobileSidebar from '../../shared/layout/MobileSidebar';
 import PharmacyOverview from './PharmacyOverview';
 import ProductManager from '../../shared/inventory/ProductManager';
-import CustomerManager from '../../shared/crm/CustomerManager';
-import FinancialReports from '../../shared/reports/FinancialReports';
+import Overview from '../../shared/views/Overview';
+import UniversalDataView from '../../shared/views/UniversalDataView';
 // import SupplierManager from './SupplierManager'; 
-import MarketingManager from '../../shared/marketing/MarketingManager';
-import LoyaltyManager from '../../shared/loyalty/LoyaltyManager';
-import MessagesCenter from '../../shared/communication/MessagesCenter';
-import ReviewsManager from '../../shared/feedback/ReviewsManager';
 import SettingsView from '../../shared/views/SettingsView';
 import NotificationsView from '../../shared/views/NotificationsView';
 import ProfileView from '../../shared/views/ProfileView';
@@ -89,22 +86,56 @@ const PharmacyDashboard: React.FC<Props> = ({ onLogout, onSwitchType, type = 'ph
       case 'suppliers':
         return <div className="p-6 text-center text-gray-600">الموردين</div>; 
       case 'customers':
-        return <CustomerManager />;
+        return <UniversalDataView type="customers" theme={theme} />;
       case 'reports':
-        return <FinancialReports />; 
+        return (
+          <Overview
+            config={config}
+            currentBusinessType={type}
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
       case 'offers':
       case 'marketing':
-        return <MarketingManager />;
+        return (
+          <div className="p-6 bg-white rounded-2xl shadow-sm border border-gray-100 text-gray-700">
+            <h2 className="text-2xl font-bold text-gray-800">التسويق والعروض</h2>
+            <p className="text-gray-600 mt-2">قريباً...</p>
+          </div>
+        );
       case 'loyalty':
-        return <LoyaltyManager />;
+        return (
+          <div className="p-6 bg-white rounded-2xl shadow-sm border border-gray-100 text-gray-700">
+            <h2 className="text-2xl font-bold text-gray-800">الولاء والمكافآت</h2>
+            <p className="text-gray-600 mt-2">قريباً...</p>
+          </div>
+        );
       case 'messages':
-        return <MessagesCenter />;
+        return (
+          <div className="p-6 bg-white rounded-2xl shadow-sm border border-gray-100 text-gray-700">
+            <h2 className="text-2xl font-bold text-gray-800">الرسائل والتواصل</h2>
+            <p className="text-gray-600 mt-2">قريباً...</p>
+          </div>
+        );
       case 'prescriptions':
-        return <div className="p-6 bg-white rounded-2xl shadow-sm"><h2 className="text-2xl font-bold text-gray-800">الروشتات والطلبات</h2><p className="text-gray-600 mt-2">عرض وإدارة الروشتات والطلبات المعلقة</p></div>;
+        return <UniversalDataView type="orders" theme={theme} />;
       case 'payments':
-        return <FinancialReports />;
+        return (
+          <Overview
+            config={config}
+            currentBusinessType={type}
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
       case 'reviews':
-        return <ReviewsManager />;
+        return (
+          <div className="p-6 bg-white rounded-2xl shadow-sm border border-gray-100 text-gray-700">
+            <h2 className="text-2xl font-bold text-gray-800">التقييمات</h2>
+            <p className="text-gray-600 mt-2">قريباً...</p>
+          </div>
+        );
       case 'settings':
         return <SettingsView />;
       case 'notifications':

@@ -1,3 +1,4 @@
+"use client";
 
 import React, { useState } from 'react';
 import { 
@@ -9,6 +10,7 @@ import Header from '../../shared/layout/Header';
 import ContractingOverview from './ContractingOverview';
 import ProjectsManager from './ProjectsManager';
 import UniversalDataView from '../../shared/views/UniversalDataView';
+import Overview from '../../shared/views/Overview';
 // import SupplierManager from '../../shared/retail/SupplierManager';
 // import ExpensesManager from '../../shared/finance/ExpensesManager';
 import SettingsView from '../../shared/views/SettingsView';
@@ -63,12 +65,21 @@ const ContractingDashboard: React.FC<Props> = ({ onLogout, onSwitchType }) => {
     switch (activeTab) {
       case 'projects':
         return <ProjectsManager />;
+      case 'tenders':
+        return (
+          <Overview
+            config={config}
+            currentBusinessType="contracting"
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
       case 'warehouse':
-        return <UniversalDataView type="spare_parts" theme={theme} />; // Reusing generic parts view for now
+        return <UniversalDataView type="products" theme={theme} />; // Reusing products/inventory
       case 'suppliers':
         return <div className="p-6 text-center text-gray-600">الموردين</div>;
       case 'labor':
-        return <UniversalDataView type="staff" theme={theme} />;
+        return <UniversalDataView type="users" theme={theme} />;
       case 'finance':
         return <div className="p-6 text-center text-gray-600">المستخلصات والمالية</div>;
       case 'settings':

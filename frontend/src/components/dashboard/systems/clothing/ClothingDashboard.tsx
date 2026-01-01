@@ -1,3 +1,4 @@
+"use client";
 
 import React, { useState } from 'react';
 import { 
@@ -11,6 +12,8 @@ import ClothingOverview from './ClothingOverview';
 import ProductManager from '../../shared/inventory/ProductManager';
 import CollectionsManager from './CollectionsManager';
 import UniversalDataView from '../../shared/views/UniversalDataView';
+import POSView from '../../shared/views/POSView';
+import Overview from '../../shared/views/Overview';
 import SettingsView from '../../shared/views/SettingsView';
 import NotificationsView from '../../shared/views/NotificationsView';
 import ProfileView from '../../shared/views/ProfileView';
@@ -62,6 +65,8 @@ const ClothingDashboard: React.FC<Props> = ({ onLogout, onSwitchType }) => {
 
   const renderContent = () => {
     switch (activeTab) {
+      case 'shop':
+        return <POSView type={'clothing' as any} theme={theme} />;
       case 'products':
       case 'inventory':
         return <ProductManager />;
@@ -70,7 +75,14 @@ const ClothingDashboard: React.FC<Props> = ({ onLogout, onSwitchType }) => {
       case 'customers':
         return <UniversalDataView type="customers" theme={theme} />;
       case 'reports':
-        return <UniversalDataView type="reports" theme={theme} />;
+        return (
+          <Overview
+            config={config}
+            currentBusinessType="clothing"
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
       case 'settings':
         return <SettingsView />;
       case 'notifications':

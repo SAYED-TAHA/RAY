@@ -1,7 +1,5 @@
-
 import React, { useState } from 'react';
 import { ArrowRight, Share2, Heart, ShieldCheck, Star, Clock, MapPin, Zap, TrendingUp, Award, Camera, Plus, X, ChevronLeft, ChevronRight } from 'lucide-react';
-import Image from 'next/image';
 
 interface MerchantHeroProps {
   merchant: any;
@@ -19,18 +17,12 @@ const MerchantHero: React.FC<MerchantHeroProps> = ({
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   
-  const heroImage = customConfig?.coverImage || merchant.cover || "https://images.unsplash.com/photo-1556740758-90de374c12ad?w=1200&q=80";
-  const logoImage = customConfig?.logo || merchant.image;
+  const heroImage = customConfig?.coverImage || merchant.cover || '/api/placeholder/1920/600';
+  const logoImage = customConfig?.logo || merchant.image || '/api/placeholder/300/300';
   const name = customConfig?.name || merchant.name;
   
   // Mock gallery images - في الواقع ستأتي من قاعدة البيانات
-  const galleryImages = [
-    heroImage,
-    "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&q=80",
-    "https://images.unsplash.com/photo-1559329007-406870008023?w=1200&q=80",
-    "https://images.unsplash.com/photo-1519167758481-a83e182b4aaf?w=1200&q=80",
-    "https://images.unsplash.com/photo-1558618047-3c8c76ca7d13?w=1200&q=80"
-  ];
+  const galleryImages = [heroImage];
   
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % galleryImages.length);
@@ -84,12 +76,11 @@ const MerchantHero: React.FC<MerchantHeroProps> = ({
       <div className="relative bg-white dark:bg-gray-900 pb-8">
         {/* Cover Image with Gallery */}
         <div className="h-56 md:h-72 w-full bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-800 dark:to-gray-900 overflow-hidden relative group">
-          <Image 
-            src={galleryImages[currentImageIndex]} 
+          <img
+            src={galleryImages[currentImageIndex]}
             alt="Cover"
-            fill
-            className="object-cover opacity-95 group-hover:opacity-100 transition duration-500"
-            priority
+            className="absolute inset-0 w-full h-full object-cover opacity-95 group-hover:opacity-100 transition duration-500"
+            loading="eager"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
           
@@ -143,11 +134,11 @@ const MerchantHero: React.FC<MerchantHeroProps> = ({
           {/* Logo */}
           <div className="w-32 h-32 bg-white dark:bg-gray-800 rounded-3xl p-2 shadow-2xl mb-4 hover:shadow-3xl transition duration-500 relative z-10 border-4 border-white dark:border-gray-700">
             <div className="relative w-full h-full overflow-hidden rounded-2xl">
-              <Image 
-                src={logoImage} 
+              <img
+                src={logoImage}
                 alt={name}
-                fill 
-                className="object-cover"
+                className="absolute inset-0 w-full h-full object-cover"
+                loading="lazy"
               />
             </div>
           </div>
@@ -221,11 +212,11 @@ const MerchantHero: React.FC<MerchantHeroProps> = ({
               
               {/* Main Image */}
               <div className="relative aspect-video rounded-2xl overflow-hidden">
-                <Image 
+                <img
                   src={galleryImages[currentImageIndex]}
                   alt={`Gallery image ${currentImageIndex + 1}`}
-                  fill
-                  className="object-cover"
+                  className="absolute inset-0 w-full h-full object-cover"
+                  loading="eager"
                 />
               </div>
               
@@ -255,11 +246,11 @@ const MerchantHero: React.FC<MerchantHeroProps> = ({
                       index === currentImageIndex ? 'ring-2 ring-white' : 'opacity-70 hover:opacity-100'
                     }`}
                   >
-                    <Image 
+                    <img
                       src={image}
                       alt={`Thumbnail ${index + 1}`}
-                      fill
-                      className="object-cover"
+                      className="absolute inset-0 w-full h-full object-cover"
+                      loading="lazy"
                     />
                   </button>
                 ))}

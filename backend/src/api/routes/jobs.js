@@ -6,7 +6,7 @@ import { rateLimiter, strictRateLimiter } from '../../middleware/rateLimiter.js'
 const router = express.Router();
 
 // جلب جميع الوظائف
-router.get('/', rateLimiter, (req, res) => {
+router.get('/', rateLimiter(), (req, res) => {
   (async () => {
     try {
       const jobs = await Job.find({}).sort({ createdAt: -1 });
@@ -19,7 +19,7 @@ router.get('/', rateLimiter, (req, res) => {
 });
 
 // جلب وظيفة واحدة
-router.get('/:id', rateLimiter, (req, res) => {
+router.get('/:id', rateLimiter(), (req, res) => {
   (async () => {
     try {
       const job = await Job.findById(req.params.id);

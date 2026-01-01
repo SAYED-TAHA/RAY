@@ -4,10 +4,6 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
 import { AuthContext, AuthTokens, RegisterData, User } from './auth-context';
-import { API_URL } from '@/utils/api';
-
-// Configure axios defaults
-axios.defaults.baseURL = API_URL;
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -118,7 +114,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginWithGoogle = () => {
-    window.location.href = `${API_URL}/api/auth/google`;
+    window.location.href = '/api/auth/google';
   };
 
   const logout = () => {

@@ -1,41 +1,9 @@
+"use client";
 
-import React, { useState } from 'react';
-import { Calendar as CalendarIcon, Clock, MoreVertical, User, ChevronLeft, ChevronRight, Plus, MapPin, Droplets } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertCircle, Clock, MoreVertical, ChevronLeft, ChevronRight, Plus, MapPin, Droplets, Loader } from 'lucide-react';
 import { BusinessType } from '../../config';
-
-const clinicAppointments = [
-  { id: 1, time: '09:00', patient: 'أحمد محمد', type: 'كشف جديد', status: 'confirmed', provider: 'د. سارة' },
-  { id: 2, time: '10:30', patient: 'منى زكي', type: 'استشارة', status: 'waiting', provider: 'د. أحمد' },
-  { id: 3, time: '11:00', patient: 'كريم محمود', type: 'متابعة', status: 'confirmed', provider: 'د. سارة' },
-  { id: 4, time: '12:15', patient: 'ياسمين صبري', type: 'إجراء طبي', status: 'cancelled', provider: 'د. نورهان' },
-  { id: 5, time: '02:00', patient: 'محمود عبد العزيز', type: 'كشف مستعجل', status: 'confirmed', provider: 'د. أحمد' },
-];
-
-const carWashJobs = [
-    { id: 1, time: '09:00', patient: 'محمد علي', type: 'غسيل كامل', status: 'confirmed', provider: 'Van-01' },
-    { id: 2, time: '10:30', patient: 'سارة أحمد', type: 'غسيل وتشميع', status: 'in_progress', provider: 'Van-02' },
-    { id: 3, time: '12:00', patient: 'شركة أوبر', type: 'عقد شهري', status: 'waiting', provider: 'Van-03' },
-];
-
-const gymClasses = [
-    { id: 1, time: '10:00', patient: 'كلاس زومبا', type: 'جماعي', status: 'confirmed', provider: 'كابتن سارة' },
-    { id: 2, time: '11:00', patient: 'كروس فيت', type: 'جماعي', status: 'confirmed', provider: 'كابتن علي' },
-    { id: 3, time: '01:00', patient: 'تدريب خاص', type: 'PT', status: 'waiting', provider: 'كابتن مازن' },
-    { id: 4, time: '04:00', patient: 'يوغا', type: 'جماعي', status: 'confirmed', provider: 'كابتن نورا' },
-];
-
-const salonAppointments = [
-    { id: 1, time: '10:00', patient: 'سارة أحمد', type: 'قص وسيشوار', status: 'confirmed', provider: 'م. نادين' },
-    { id: 2, time: '11:30', patient: 'هبة محمود', type: 'صبغة شعر', status: 'in_progress', provider: 'م. ريهام' },
-    { id: 3, time: '12:00', patient: 'منى زكي', type: 'مانيكير', status: 'waiting', provider: 'م. سها' },
-    { id: 4, time: '01:00', patient: 'رانيا يوسف', type: 'مكياج كامل', status: 'confirmed', provider: 'م. دينا' },
-];
-
-const restaurantReservations = [
-    { id: 1, time: '01:00', patient: 'عائلة سمير', type: '4 أفراد', status: 'confirmed', provider: 'طاولة 5' },
-    { id: 2, time: '02:30', patient: 'شركة النور', type: '10 أفراد', status: 'confirmed', provider: 'VIP Room' },
-    { id: 3, time: '04:00', patient: 'محمد علي', type: '2 فرد', status: 'waiting', provider: 'طاولة 2' },
-];
+import { fetchOrders, type Order as ApiOrder } from '../../../../services/ordersService';
 
 interface CalendarViewProps {
   theme: any;
@@ -48,15 +16,78 @@ const CalendarView: React.FC<CalendarViewProps> = ({ theme, type }) => {
   const isClinic = type === 'clinic';
   const isRestaurant = type === 'restaurant';
   const isCarWash = type === 'carwash';
-  
-  // Select data based on type
-  let appointments = clinicAppointments;
-  if (isGym) appointments = gymClasses;
-  else if (isSalon) appointments = salonAppointments;
-  else if (isRestaurant) appointments = restaurantReservations;
-  else if (isCarWash) appointments = carWashJobs;
-  else if (type === 'realestate') appointments = [];
-  
+  const isNursery = type === 'nursery';
+
+  const [appointments, setAppointments] = useState<
+    Array<{ id: string; time: string; patient: string; type: string; status: string; provider: string }>
+  >([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const expectedOrderType = useMemo(() => {
+    if (isClinic || isGym || isSalon || isNursery || isRestaurant) return 'booking';
+    if (type === 'services' || isCarWash) return 'service';
+    return 'product';
+  }, [isCarWash, isClinic, isGym, isNursery, isRestaurant, isSalon, type]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const res = await fetchOrders({ page: 1, limit: 50, sortBy: 'createdAt', sortOrder: 'desc' });
+        const list: ApiOrder[] = Array.isArray((res as any)?.orders) ? (res as any).orders : [];
+
+        const toStatus = (o: ApiOrder) => {
+          const s = String(o.status ?? 'pending');
+          if (s === 'cancelled' || s === 'refunded') return 'cancelled';
+          if (s === 'pending') return 'waiting';
+          if (s === 'preparing' || s === 'confirmed' || s === 'ready' || s === 'on-the-way') return 'in_progress';
+          return 'confirmed';
+        };
+
+        const mapped = list
+          .filter(o => String(o.type ?? '') === expectedOrderType)
+          .slice(0, 12)
+          .map((o) => {
+            const d = o.createdAt ? new Date(o.createdAt) : new Date();
+            const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+            return {
+              id: String(o.orderNumber ?? o._id ?? ''),
+              time,
+              patient: String(o.customerId ?? 'عميل'),
+              type: String(o.status ?? '-'),
+              status: toStatus(o),
+              provider: String((o as any)?.booking?.staffId ?? (o as any)?.delivery?.type ?? '-'),
+            };
+          });
+
+        if (!cancelled) setAppointments(mapped);
+      } catch (e) {
+        console.error('Failed to load calendar view:', e);
+        if (!cancelled) {
+          setError('تعذر تحميل الجدول حالياً');
+          setAppointments([]);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    if (type === 'realestate') {
+      setAppointments([]);
+      return;
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [expectedOrderType, type]);
+
   const getLabels = () => {
       if (isGym) return { btn: 'حجز كلاس', provider: 'المدرب', client: 'الكلاس/العضو' };
       if (isClinic) return { btn: 'حجز كشف', provider: 'الطبيب', client: 'المريض' };
@@ -67,6 +98,24 @@ const CalendarView: React.FC<CalendarViewProps> = ({ theme, type }) => {
   };
 
   const labels = getLabels();
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center py-20 text-gray-600">
+        <Loader className="w-8 h-8 text-ray-blue animate-spin" />
+        <span className="mr-2">جاري تحميل الجدول...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center text-red-700 flex items-center justify-center gap-2">
+        <AlertCircle className="w-5 h-5" />
+        {error}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full space-y-6 animate-in fade-in slide-in-from-bottom-2">
@@ -96,11 +145,16 @@ const CalendarView: React.FC<CalendarViewProps> = ({ theme, type }) => {
 
       {/* Mobile List View (Visible only on small screens) */}
       <div className="md:hidden space-y-3">
-          {appointments.map(appt => (
+          {appointments.length === 0 ? (
+            <div className="bg-white p-6 rounded-xl border border-gray-100 text-center text-gray-600">
+              لا توجد مواعيد حالياً
+            </div>
+          ) : (
+          appointments.map(appt => (
               <div key={appt.id} className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-start gap-4">
                   <div className="flex flex-col items-center min-w-[60px]">
                       <span className="text-lg font-black text-gray-800">{appt.time.split(':')[0]}</span>
-                      <span className="text-xs text-gray-500">{appt.time.includes('ص') ? 'AM' : 'PM'}</span>
+                      <span className="text-xs text-gray-500">{Number(appt.time.split(':')[0]) < 12 ? 'AM' : 'PM'}</span>
                   </div>
                   <div className="w-px h-10 bg-gray-100 self-center"></div>
                   <div className="flex-1">
@@ -115,7 +169,8 @@ const CalendarView: React.FC<CalendarViewProps> = ({ theme, type }) => {
                       {appt.status === 'confirmed' ? 'مؤكد' : appt.status === 'waiting' ? 'انتظار' : appt.status === 'in_progress' ? 'جاري' : 'ملغي'}
                   </span>
               </div>
-          ))}
+          ))
+          )}
       </div>
 
       {/* Desktop Calendar Grid */}

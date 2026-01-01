@@ -17,14 +17,7 @@ interface Props {
   addToCart: (item: ClothingItem, size: string, color: string) => void;
 }
 
-const clothingItems: ClothingItem[] = [
-  { id: 1, name: 'تيشيرت قطن بيزيك', price: 250, image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400', brand: 'Zara', sizes: ['S', 'M', 'L', 'XL'], colors: ['white', 'black', 'navy'], category: 'تيشيرت' },
-  { id: 2, name: 'بنطلون جينز سليم', price: 550, image: 'https://images.unsplash.com/photo-1542272617-08f086302542?w=400', brand: 'Levis', sizes: ['30', '32', '34', '36'], colors: ['blue', 'black'], category: 'بنطلون' },
-  { id: 3, name: 'قميص كاجوال كاروهات', price: 400, image: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400', brand: 'H&M', sizes: ['M', 'L', 'XL'], colors: ['red', 'blue'], category: 'قميص' },
-  { id: 4, name: 'فستان صيفي مشجر', price: 650, image: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=400', brand: 'Mango', sizes: ['S', 'M', 'L'], colors: ['pink', 'yellow'], category: 'فستان' },
-  { id: 5, name: 'جاكيت بومبر', price: 850, image: 'https://images.unsplash.com/photo-1551028919-33f54764fa5d?w=400', brand: 'Pull&Bear', sizes: ['M', 'L', 'XL'], colors: ['green', 'black'], category: 'جاكيت' },
-  { id: 6, name: 'سويت شيرت هودي', price: 450, image: 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=400', brand: 'Nike', sizes: ['S', 'M', 'L', 'XL'], colors: ['gray', 'black'], category: 'سويت شيرت' },
-];
+const clothingItems: ClothingItem[] = [];
 
 const ProductGrid: React.FC<Props> = ({ addToCart }) => {
   const [filterBrand, setFilterBrand] = useState<string>('All');
@@ -96,6 +89,14 @@ const ProductGrid: React.FC<Props> = ({ addToCart }) => {
 
       {/* Grid */}
       <div className="flex-1 overflow-y-auto p-4">
+        {filteredItems.length === 0 ? (
+          <div className="h-full min-h-[260px] flex items-center justify-center">
+            <div className="text-center px-6">
+              <p className="text-gray-700 font-bold">لا توجد منتجات حالياً</p>
+              <p className="text-gray-500 text-sm mt-2">سيتم ربط المنتجات من قاعدة البيانات قريباً.</p>
+            </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
           {filteredItems.map(item => {
             const currentSelection = selectedOptions[item.id] || { size: item.sizes[0], color: item.colors[0] };
@@ -186,6 +187,7 @@ const ProductGrid: React.FC<Props> = ({ addToCart }) => {
             );
           })}
         </div>
+        )}
       </div>
     </div>
   );

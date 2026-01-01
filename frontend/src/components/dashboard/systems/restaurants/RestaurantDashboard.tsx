@@ -1,3 +1,4 @@
+"use client";
 
 import React, { useState } from 'react';
 import { 
@@ -17,11 +18,10 @@ import TableLayoutEditor from './TableLayoutEditor';
 import MenuManager from './MenuManager';
 import DeliveryManager from './DeliveryManager';
 import RestaurantInventory from './RestaurantInventory';
-import LoyaltyManager from '../../shared/loyalty/LoyaltyManager';
 import SettingsView from '../../shared/views/SettingsView';
 import NotificationsView from '../../shared/views/NotificationsView';
 import ProfileView from '../../shared/views/ProfileView';
-import ReviewsManager from '../../shared/feedback/ReviewsManager';
+import Overview from '../../shared/views/Overview';
 import { colorClasses, dashboardConfigs } from '../../shared/config';
 
 interface Props {
@@ -104,6 +104,15 @@ const RestaurantDashboard: React.FC<Props> = ({ onLogout, onSwitchType, isDemo =
       case 'kitchen':
       case 'orders':
         return <KitchenDisplay />;
+      case 'reports':
+        return (
+          <Overview
+            config={config}
+            currentBusinessType="restaurant"
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
       case 'menu':
         return <MenuManager />;
       case 'inventory':
@@ -117,9 +126,19 @@ const RestaurantDashboard: React.FC<Props> = ({ onLogout, onSwitchType, isDemo =
       case 'table_layout':
         return <TableLayoutEditor />;
       case 'loyalty':
-        return <LoyaltyManager />;
+        return (
+          <div className="p-6 bg-white rounded-2xl shadow-sm border border-gray-100 text-gray-700">
+            <h2 className="text-2xl font-bold text-gray-800">الولاء والمكافآت</h2>
+            <p className="text-gray-600 mt-2">قريباً...</p>
+          </div>
+        );
       case 'reviews':
-        return <ReviewsManager />;
+        return (
+          <div className="p-6 bg-white rounded-2xl shadow-sm border border-gray-100 text-gray-700">
+            <h2 className="text-2xl font-bold text-gray-800">التقييمات</h2>
+            <p className="text-gray-600 mt-2">قريباً...</p>
+          </div>
+        );
       case 'settings':
         return <SettingsView />;
       case 'notifications':

@@ -1,3 +1,4 @@
+"use client";
 
 import React, { useState } from 'react';
 import { 
@@ -8,6 +9,7 @@ import { BusinessType, dashboardConfigs, colorClasses } from '../../shared/confi
 import Header from '../../shared/layout/Header';
 import LaundryOverview from './LaundryOverview';
 import LaundryWorkflow from './LaundryWorkflow';
+import UniversalDataView from '../../shared/views/UniversalDataView';
 // import SubscriptionManager from '../../shared/subscriptions/SubscriptionManager';
 import SettingsView from '../../shared/views/SettingsView';
 import NotificationsView from '../../shared/views/NotificationsView';
@@ -65,6 +67,8 @@ const LaundryDashboard: React.FC<Props> = ({ onLogout, onSwitchType }) => {
       case 'ironing':
       case 'ready':
         return <LaundryWorkflow initialStage={activeTab} />;
+      case 'delivery':
+        return <UniversalDataView type="delivery" theme={theme} />;
       case 'subscriptions':
         return <div className="p-6 text-center text-gray-600">الاشتراكات</div>;
       case 'settings':
