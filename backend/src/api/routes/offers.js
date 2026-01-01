@@ -6,7 +6,11 @@ import { rateLimiter, strictRateLimiter } from '../../middleware/rateLimiter.js'
 const router = express.Router();
 
 // جلب كل العروض
+<<<<<<< C:\Users\Dream\OneDrive - Delta Academy for Science\Desktop\راي\backend\src\api\routes\offers.js
 router.get('/', rateLimiter, (req, res) => {
+=======
+router.get('/', rateLimiter(), (req, res) => {
+>>>>>>> c:\Users\Dream\.windsurf\worktrees\راي\راي-19c05c2d\backend\src\api\routes\offers.js
   (async () => {
     try {
       const filter = {};
@@ -26,7 +30,11 @@ router.get('/', rateLimiter, (req, res) => {
 });
 
 // جلب العروض المميزة
+<<<<<<< C:\Users\Dream\OneDrive - Delta Academy for Science\Desktop\راي\backend\src\api\routes\offers.js
 router.get('/featured', rateLimiter, (req, res) => {
+=======
+router.get('/featured', rateLimiter(), (req, res) => {
+>>>>>>> c:\Users\Dream\.windsurf\worktrees\راي\راي-19c05c2d\backend\src\api\routes\offers.js
   (async () => {
     try {
       const offers = await Offer.find({ featured: true }).sort({ createdAt: -1 }).limit(4);
@@ -39,7 +47,11 @@ router.get('/featured', rateLimiter, (req, res) => {
 });
 
 // جلب عرض واحد
+<<<<<<< C:\Users\Dream\OneDrive - Delta Academy for Science\Desktop\راي\backend\src\api\routes\offers.js
 router.get('/:id', rateLimiter, (req, res) => {
+=======
+router.get('/:id', rateLimiter(), (req, res) => {
+>>>>>>> c:\Users\Dream\.windsurf\worktrees\راي\راي-19c05c2d\backend\src\api\routes\offers.js
   (async () => {
     try {
       const offer = await Offer.findById(req.params.id);

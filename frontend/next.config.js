@@ -5,6 +5,7 @@ const nextConfig = {
     optimizePackageImports: ['lucide-react', 'recharts'],
   },
   images: {
+    unoptimized: true,
     domains: [
       'images.unsplash.com',
       'ui-avatars.com',
@@ -101,12 +102,14 @@ const nextConfig = {
     ];
   },
   async rewrites() {
-    return [
-      {
-        source: '/api/:path*',
-        destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/:path*`,
-      },
-    ];
+    return {
+      fallback: [
+        {
+          source: '/api/:path*',
+          destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/:path*`,
+        },
+      ],
+    };
   },
   webpack: (config, { isServer }) => {
     if (!isServer) {

@@ -74,6 +74,7 @@
 - **Status**: **PARTIAL**
 - **Notes**:
   - `UnifiedPOS` كبير ويحتمل بيانات ثابتة داخله.
+  - `dashboard/shared/views/POSView.tsx` تم تحويله إلى تحميل منتجات ديناميكيًا من `productsService` (بدون arrays ثابتة) مع fallback للـ `localDataStore`.
   - `RetailOverview` بالفعل يستخدم `fetchDashboardOverview()` (جيد).
 - **API Services to use**:
   - `ordersService`, `analyticsService`, `productsService`, `offersService`, `usersService`
@@ -242,7 +243,7 @@
 ### 4.2 Shared Views
 - `src/components/dashboard/shared/views/Overview.tsx`
   - يستخدم API: `fetchDashboardOverview` + `fetchSalesReport`.
-- `CalendarView.tsx` (يحتمل بيانات ثابتة/placeholder داخليًا)
+- `CalendarView.tsx` تم تحويله لقراءة البيانات ديناميكيًا من `ordersService.fetchOrders` (بدون arrays ثابتة).
 - `InventoryView.tsx`
 - `POSView.tsx`
 - `SettingsView.tsx`, `NotificationsView.tsx`, `ProfileView.tsx`, ...

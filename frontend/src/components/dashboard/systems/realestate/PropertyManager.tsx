@@ -2,12 +2,7 @@ import React, { useState } from 'react';
 import { Home, Search, Filter, Plus, MapPin, Bed, Bath, Ruler, Edit, Trash2, Eye, MoreHorizontal, CheckCircle, XCircle } from 'lucide-react';
 import PropertyForm from './PropertyForm';
 
-const properties = [
-  { id: 'P-101', title: 'شقة فاخرة بالتجمع الخامس', price: '3,500,000', location: 'حي اللوتس', area: '180', rooms: 3, bath: 2, type: 'بيع', status: 'available', image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=500' },
-  { id: 'P-102', title: 'فيلا مستقلة بالشيخ زايد', price: '12,000,000', location: 'بيفرلي هيلز', area: '450', rooms: 5, bath: 4, type: 'بيع', status: 'sold', image: 'https://images.unsplash.com/photo-1613977257363-707ba9348227?w=500' },
-  { id: 'P-103', title: 'مكتب إداري بالعاصمة', price: '45,000', location: 'حي المال والأعمال', area: '90', rooms: 2, bath: 1, type: 'إيجار', status: 'available', image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=500' },
-  { id: 'P-104', title: 'شالية بالساحل الشمالي', price: '4,200,000', location: 'أمواج', area: '120', rooms: 3, bath: 2, type: 'بيع', status: 'reserved', image: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=500' },
-];
+const properties: any[] = [];
 
 const PropertyManager: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState('all');
@@ -25,7 +20,7 @@ const PropertyManager: React.FC = () => {
         id: `P-${Date.now()}`,
         ...data,
         status: 'available',
-        image: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=500' // Placeholder
+        image: '/api/placeholder/800/500'
       };
       setPropertyList([newProp, ...propertyList]);
     }
@@ -121,7 +116,7 @@ const PropertyManager: React.FC = () => {
                 </div>
 
                 <div className="mt-auto pt-4 border-t border-gray-50 flex justify-between items-center">
-                   <span className="text-xl font-black text-green-700">{Number(item.price).toLocaleString()} ج</span>
+                   <span className="text-xl font-black text-green-700">{Number(String(item.price).replace(/[^0-9]/g, '') || 0).toLocaleString()} ج</span>
                    <div className="flex gap-2">
                       <button className="p-2 bg-gray-50 text-gray-600 rounded-lg hover:bg-gray-100 transition"><Eye className="w-4 h-4" /></button>
                       <button onClick={() => handleEdit(item)} className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition"><Edit className="w-4 h-4" /></button>
@@ -132,6 +127,14 @@ const PropertyManager: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {filteredProps.length === 0 && (
+        <div className="text-center py-10">
+          <Home className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+          <p className="text-gray-700 font-bold">لا توجد وحدات مسجلة</p>
+          <p className="text-gray-500 text-sm mt-2">سيتم ربط الوحدات من قاعدة البيانات قريباً.</p>
+        </div>
+      )}
 
       {isFormOpen && (
         <PropertyForm 

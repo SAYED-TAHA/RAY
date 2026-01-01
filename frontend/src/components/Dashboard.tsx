@@ -5,6 +5,10 @@ import GeminiAssistant from './common/GeminiAssistant';
 import Header from './dashboard/shared/layout/Header';
 import Sidebar from './dashboard/shared/layout/Sidebar';
 import { BusinessType, colorClasses, dashboardConfigs } from './dashboard/config';
+import Overview from './dashboard/shared/views/Overview';
+import InventoryView from './dashboard/shared/views/InventoryView';
+import UniversalDataView from './dashboard/shared/views/UniversalDataView';
+import SettingsView from './dashboard/shared/views/SettingsView';
 
 // Import Specific Dashboards
 import RestaurantDashboard from './dashboard/systems/restaurants/RestaurantDashboard';
@@ -64,28 +68,67 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, initialType }) => {
   }, [initialType, isAdmin]);
 
   const renderGenericContent = (type: BusinessType) => {
-    const theme = colorClasses[dashboardConfigs[type]?.themeColor || 'blue'];
+    const config = dashboardConfigs[type] || dashboardConfigs['retail'];
+    const theme = colorClasses[config.themeColor] || colorClasses['blue'];
     
     switch (activeTab) {
       case 'settings':
-        return <div className="p-6 text-center text-gray-600">الإعدادات</div>;
+        return <SettingsView />;
+      case 'system-management':
+        return (
+          <Overview
+            config={config}
+            currentBusinessType={type}
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
+      case 'user-management':
+        return <UniversalDataView type="users" theme={theme} />;
       case 'pos':
-        return <div className="p-6 text-center text-gray-600">نقطة البيع</div>;
+        return (
+          <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-600">
+            ميزة نقطة البيع متاحة في أنظمة البيع (مثل Retail/Restaurant) فقط.
+          </div>
+        );
       case 'reports':
       case 'analytics':
-        return <div className="p-6 text-center text-gray-600">التقارير والتحليلات</div>;
+        return (
+          <Overview
+            config={config}
+            currentBusinessType={type}
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
+      case 'billing':
+        return (
+          <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-600">
+            قسم الاشتراكات قيد التجهيز.
+          </div>
+        );
       case 'inventory':
       case 'products':
-        return <div className="p-6 text-center text-gray-600">المخزون والمنتجات</div>;
-      case 'customers':
+        return <InventoryView type={type} theme={theme} />;
+      case 'orders':
+        return <UniversalDataView type="orders" theme={theme} />;
       case 'users':
-        return <div className="p-6 text-center text-gray-600">العملاء والمستخدمين</div>;
+        return <UniversalDataView type="users" theme={theme} />;
+      case 'customers':
+        return <UniversalDataView type="customers" theme={theme} />;
       case 'staff':
       case 'team':
-        return <div className="p-6 text-center text-gray-600">الموظفين والفريق</div>;
+        return <UniversalDataView type="users" theme={theme} />;
       case 'overview':
       default:
-        return <div className="p-6 text-center text-gray-600">نظرة عامة</div>;
+        return (
+          <Overview
+            config={config}
+            currentBusinessType={type}
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
     }
   };
 
@@ -139,12 +182,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, initialType }) => {
             onNavigate={setActiveTab}
           />
           <div className="flex-1 w-full max-w-7xl mx-auto p-6">
-             <div className="text-center text-gray-600">
-               {activeTab === 'settings' && 'الإعدادات'}
-               {activeTab === 'system-management' && 'إدارة النظام'}
-               {activeTab === 'user-management' && 'إدارة المستخدمين'}
-               {activeTab === 'reports' && 'التقارير'}
-             </div>
+            {renderGenericContent('general')}
           </div>
         </main>
       </div>
@@ -155,7 +193,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, initialType }) => {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex font-sans transition-colors">
         <Sidebar 
-          config={dashboardConfigs['general']} 
+          config={dashboardConfigs['admin'] || dashboardConfigs['general']} 
           activeTab={activeTab} 
           setActiveTab={setActiveTab} 
           onLogout={onLogout} 
@@ -163,7 +201,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, initialType }) => {
         />
         <main className="flex-1 overflow-y-auto h-screen flex flex-col">
           <Header 
-            config={dashboardConfigs['general']} 
+            config={dashboardConfigs['admin'] || dashboardConfigs['general']} 
             currentBusinessType={'admin'} 
             setCurrentBusinessType={setCurrentBusinessType} 
             theme={colorClasses['slate']}
@@ -171,12 +209,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, initialType }) => {
             onNavigate={setActiveTab}
           />
           <div className="flex-1 w-full max-w-7xl mx-auto p-6">
-             <div className="text-center text-gray-600">
-               {activeTab === 'settings' && 'الإعدادات'}
-               {activeTab === 'system-management' && 'إدارة النظام'}
-               {activeTab === 'user-management' && 'إدارة المستخدمين'}
-               {activeTab === 'reports' && 'التقارير'}
-             </div>
+            {renderGenericContent('admin')}
           </div>
         </main>
       </div>
@@ -185,6 +218,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout, initialType }) => {
 
   const renderBusinessDashboard = () => {
     switch (currentBusinessType) {
+      case 'general':
+        return renderGeneralHub();
       case 'restaurant':
         return <RestaurantDashboard onLogout={onLogout} onSwitchType={setCurrentBusinessType} />;
       case 'retail':

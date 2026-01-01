@@ -1,7 +1,5 @@
-
 import React, { useState, useEffect } from 'react';
 import { Star, Clock, MapPin, Bike, Filter, Search, Loader } from 'lucide-react';
-import Image from 'next/image';
 
 interface Props {
   onMerchantSelect: (merchant: any) => void;
@@ -91,12 +89,11 @@ const RestaurantListing: React.FC<Props> = ({ onMerchantSelect, title = "الم�
           >
             {/* Image */}
             <div className="h-48 overflow-hidden relative">
-              <Image 
-                src={item.image} 
-                alt={item.name} 
-                fill
-                className="object-cover group-hover:scale-110 transition duration-700" 
-                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              <img
+                src={item.image}
+                alt={item.name}
+                className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition duration-700"
+                loading="lazy"
               />
               <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg flex items-center gap-1 text-xs font-bold shadow-sm">
                 <Clock className="w-3 h-3 text-gray-500" />
