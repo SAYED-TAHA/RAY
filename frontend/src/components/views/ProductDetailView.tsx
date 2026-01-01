@@ -3,7 +3,6 @@ import {
   ArrowRight, Heart, Share2, ShoppingCart, Star, Check,
   Truck, Shield, RotateCcw, MessageCircle, ThumbsUp, User, Calendar, Phone
 } from 'lucide-react';
-import Image from 'next/image';
 
 interface ProductDetailViewProps {
   product?: any;
@@ -21,7 +20,7 @@ const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     reviews: 245,
     category: 'ملابس',
     desc: 'تيشيرت قطن 100% مريح وناعم',
-    img: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600',
+    img: '/api/placeholder/600/600',
   },
   onBack,
   onAddToCart
@@ -144,11 +143,11 @@ const ProductDetailView: React.FC<ProductDetailViewProps> = ({
           {/* Product Images */}
           <div className="space-y-4">
             <div className="relative bg-gray-100 dark:bg-gray-800 rounded-2xl overflow-hidden h-96 md:h-[500px]">
-              <Image
+              <img
                 src={product.img}
                 alt={product.name}
-                fill
-                className="object-cover"
+                className="absolute inset-0 w-full h-full object-cover"
+                loading="eager"
               />
               {discount > 0 && (
                 <div className="absolute top-4 right-4 bg-red-500 text-white px-4 py-2 rounded-full font-bold text-sm shadow-lg">
@@ -159,12 +158,11 @@ const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             <div className="grid grid-cols-4 gap-2">
               {[1, 2, 3, 4].map((i) => (
                 <div key={i} className="bg-gray-100 dark:bg-gray-800 rounded-xl overflow-hidden h-24 cursor-pointer hover:ring-2 hover:ring-ray-blue transition">
-                  <Image
+                  <img
                     src={product.img}
                     alt={`صورة ${i}`}
-                    width={100}
-                    height={100}
                     className="w-full h-full object-cover"
+                    loading="lazy"
                   />
                 </div>
               ))}

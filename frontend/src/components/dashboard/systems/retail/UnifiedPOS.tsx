@@ -79,7 +79,7 @@ const UnifiedPOS: React.FC<IntegratedPOSProps> = ({ type }) => {
           online: true
         }));
 
-        setItems(mappedItems.length ? mappedItems : getRetailProducts(language));
+        setItems(mappedItems);
         setOrders(ordersRes?.orders || []);
       } catch {
         if (cancelled) return;
@@ -652,21 +652,11 @@ const UnifiedPOS: React.FC<IntegratedPOSProps> = ({ type }) => {
 
 // Helper functions
 function getRetailProducts(language: string): Item[] {
-  return [
-    { id: '1', name: 'تيشيرت أسود', price: 150, type: 'product', category: 'ملابس', stock: 50 },
-    { id: '2', name: 'جينز أزرق', price: 250, type: 'product', category: 'ملابس', stock: 30 },
-    { id: '3', name: 'حذاء رياضي', price: 350, type: 'product', category: 'أحذية', stock: 25 },
-    { id: '4', name: 'ساعة يد', price: 500, type: 'product', category: 'إكسسوارات', stock: 15 },
-    { id: '5', name: 'حقيبة ظهر', price: 200, type: 'product', category: 'حقائب', stock: 20 },
-  ];
+  return [];
 }
 
 function getRecentTransactions(language: string, items: Item[]) {
-  return [
-    { customer: 'أحمد محمد', items: '2 قطعة', amount: '400 ج', payment: 'نقدي', time: 'منذ 5 دقائق' },
-    { customer: 'سارة أحمد', items: '1 قطعة', amount: '250 ج', payment: 'بطاقة', time: 'منذ 15 دقيقة' },
-    { customer: 'محمد علي', items: '3 قطع', amount: '600 ج', payment: 'نقدي', time: 'منذ 30 دقيقة' },
-  ];
+  return [];
 }
 
 export default UnifiedPOS;

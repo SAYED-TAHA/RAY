@@ -81,9 +81,7 @@ const MerchantPublicView: React.FC<MerchantProps> = ({ merchant, onBack }) => {
         
         // Set gallery images
         setGalleryImages(merchantData.gallery || [
-          merchant.cover || "https://images.unsplash.com/photo-1556740758-90de374c12ad?w=1200&q=80",
-          "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1200&q=80",
-          "https://images.unsplash.com/photo-1559329007-406870008023?w=1200&q=80"
+          merchant.cover || '/api/placeholder/1920/600'
         ]);
         
         // Set staff list if available

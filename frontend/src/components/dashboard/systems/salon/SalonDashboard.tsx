@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState } from 'react';
 import { 
   LayoutDashboard, Calendar, DollarSign, Users, Package, Sparkles, 
@@ -5,12 +7,11 @@ import {
 } from 'lucide-react';
 import { BusinessType, dashboardConfigs, colorClasses } from '../../shared/config';
 import Header from '../../shared/layout/Header';
-import SalonOverview from './SalonOverview';
-import SalonAppointments from './SalonAppointments';
+import CalendarView from '../../shared/views/CalendarView';
 // import ServicePOS from '../../shared/pos/ServicePOS';
 import UniversalDataView from '../../shared/views/UniversalDataView';
 // import StaffManager from '../../shared/hr/StaffManager';
-import ReviewsManager from '../../shared/feedback/ReviewsManager';
+import Overview from '../../shared/views/Overview';
 import SettingsView from '../../shared/views/SettingsView';
 import NotificationsView from '../../shared/views/NotificationsView';
 import ProfileView from '../../shared/views/ProfileView';
@@ -59,7 +60,7 @@ const SalonDashboard: React.FC<Props> = ({ onLogout, onSwitchType }) => {
   const renderContent = () => {
     switch (activeTab) {
       case 'appointments':
-        return <SalonAppointments />;
+        return <CalendarView type="salon" theme={theme} />;
       case 'pos':
         return <div className="p-6 text-center text-gray-600">نقطة البيع</div>;
       case 'customers':
@@ -69,7 +70,12 @@ const SalonDashboard: React.FC<Props> = ({ onLogout, onSwitchType }) => {
       case 'inventory':
         return <UniversalDataView type="products" theme={theme} />;
       case 'reviews':
-        return <ReviewsManager />;
+        return (
+          <div className="p-6 bg-white rounded-2xl shadow-sm border border-gray-100 text-gray-700">
+            <h2 className="text-xl font-bold mb-2">التقييمات</h2>
+            <p className="text-sm text-gray-500">قريباً...</p>
+          </div>
+        );
       case 'settings':
         return <SettingsView />;
       case 'notifications':
@@ -78,7 +84,14 @@ const SalonDashboard: React.FC<Props> = ({ onLogout, onSwitchType }) => {
         return <ProfileView />;
       case 'overview':
       default:
-        return <SalonOverview setActiveTab={setActiveTab} />;
+        return (
+          <Overview
+            config={config}
+            currentBusinessType="salon"
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
     }
   };
 

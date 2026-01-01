@@ -1,3 +1,4 @@
+"use client";
 
 import React, { useState } from 'react';
 import { 
@@ -7,14 +8,17 @@ import {
 } from 'lucide-react';
 import { BusinessType } from '../../shared/config';
 import Header from '../../shared/layout/Header';
-import BookingsOverview from './BookingsOverview';
-import CustomerManager from '../../shared/crm/CustomerManager';
-import FinancialReports from '../../shared/reports/FinancialReports';
-import MessagesCenter from '../../shared/communication/MessagesCenter';
 import SettingsView from '../../shared/views/SettingsView';
 import NotificationsView from '../../shared/views/NotificationsView';
 import ProfileView from '../../shared/views/ProfileView';
+import CalendarView from '../../shared/views/CalendarView';
+import UniversalDataView from '../../shared/views/UniversalDataView';
+import Overview from '../../shared/views/Overview';
 import { dashboardConfigs, colorClasses } from '../../shared/config';
+import ClinicReception from './clinic/ClinicReception';
+import PatientFileManagement from './clinic/PatientFileManagement';
+import PrescriptionsManagement from './clinic/PrescriptionsManagement';
+import LabManagement from './clinic/LabManagement';
 
 interface Props {
   onLogout: () => void;
@@ -58,11 +62,21 @@ const BookingsDashboard: React.FC<Props> = ({ onLogout, onSwitchType, type = 'cl
           <h3 className="text-xs font-bold text-blue-300 uppercase tracking-wider">إدارة الحجوزات</h3>
         </div>
         
-        <SidebarItem icon={MessageSquare} label="الرسائل والتواصل" id="messages" active={activeTab} setTab={setActiveTab} />
-        <SidebarItem icon={Users} label="العملاء والحضور" id="customers" active={activeTab} setTab={setActiveTab} />
-        <SidebarItem icon={DollarSign} label="الدفع والفواتير" id="payments" active={activeTab} setTab={setActiveTab} />
-        <SidebarItem icon={TrendingUp} label="التقارير والإحصائيات" id="reports" active={activeTab} setTab={setActiveTab} />
-        <SidebarItem icon={Settings} label="الإعدادات" id="settings" active={activeTab} setTab={setActiveTab} />
+        {![...(config.navItems || [])].some(i => i.id === 'messages') && (
+          <SidebarItem icon={MessageSquare} label="الرسائل والتواصل" id="messages" active={activeTab} setTab={setActiveTab} />
+        )}
+        {![...(config.navItems || [])].some(i => i.id === 'customers') && (
+          <SidebarItem icon={Users} label="العملاء والحضور" id="customers" active={activeTab} setTab={setActiveTab} />
+        )}
+        {![...(config.navItems || [])].some(i => i.id === 'payments') && (
+          <SidebarItem icon={DollarSign} label="الدفع والفواتير" id="payments" active={activeTab} setTab={setActiveTab} />
+        )}
+        {![...(config.navItems || [])].some(i => i.id === 'reports') && (
+          <SidebarItem icon={TrendingUp} label="التقارير والإحصائيات" id="reports" active={activeTab} setTab={setActiveTab} />
+        )}
+        {![...(config.navItems || [])].some(i => i.id === 'settings') && (
+          <SidebarItem icon={Settings} label="الإعدادات" id="settings" active={activeTab} setTab={setActiveTab} />
+        )}
       </nav>
 
       <div className="p-4 border-t border-blue-800 bg-blue-950">
@@ -76,22 +90,99 @@ const BookingsDashboard: React.FC<Props> = ({ onLogout, onSwitchType, type = 'cl
 
   const renderContent = () => {
     switch (activeTab) {
+      // Clinic-specific pages
+      case 'overview':
+        if (type === 'clinic') return <ClinicReception theme={theme} />;
+        return (
+          <Overview
+            config={config}
+            currentBusinessType={type}
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
+      case 'patients':
+        if (type === 'clinic') return <PatientFileManagement theme={theme} />;
+        return <UniversalDataView type={activeTab} theme={theme} />;
+      case 'prescriptions':
+        if (type === 'clinic') return <PrescriptionsManagement theme={theme} />;
+        return <UniversalDataView type="orders" theme={theme} />;
+      case 'lab':
+        if (type === 'clinic') return <LabManagement theme={theme} />;
+        return <UniversalDataView type="lab" theme={theme} />;
+      
+      // Shared booking pages
+      case 'appointments':
+      case 'classes':
+        return <CalendarView type={type} theme={theme} />;
+      case 'access':
+      case 'trainers':
+      case 'staff':
+        return <UniversalDataView type="users" theme={theme} />;
+      case 'members':
+        return <UniversalDataView type={activeTab} theme={theme} />;
+      case 'children':
+      case 'parents':
+        return <UniversalDataView type="customers" theme={theme} />;
+      case 'attendance':
+      case 'activities':
+      case 'subscriptions':
+      case 'diet':
+        return (
+          <Overview
+            config={config}
+            currentBusinessType={type}
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
+      case 'store':
+        return <UniversalDataView type="store" theme={theme} />;
+      case 'pharmacy':
+        return <UniversalDataView type="pharmacy" theme={theme} />;
+      case 'finance':
+        return (
+          <Overview
+            config={config}
+            currentBusinessType={type}
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
       case 'customers':
-        return <CustomerManager />;
+        return <UniversalDataView type="customers" theme={theme} />;
       case 'messages':
-        return <MessagesCenter />;
+        return (
+          <div className="p-6 bg-white rounded-2xl shadow-sm border border-gray-100 text-gray-700">
+            <h2 className="text-xl font-bold mb-2">الرسائل</h2>
+            <p className="text-sm text-gray-500">قريباً...</p>
+          </div>
+        );
       case 'payments':
       case 'reports':
-        return <FinancialReports />;
+        return (
+          <Overview
+            config={config}
+            currentBusinessType={type}
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
       case 'settings':
         return <SettingsView />;
       case 'notifications':
         return <NotificationsView />;
       case 'profile':
         return <ProfileView />;
-      case 'overview':
       default:
-        return <BookingsOverview setActiveTab={setActiveTab} />;
+        return (
+          <Overview
+            config={config}
+            currentBusinessType={type}
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
     }
   };
 

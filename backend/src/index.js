@@ -15,24 +15,45 @@ const envPath = fs.existsSync(envPathRoot) ? envPathRoot : envPathSrc;
 dotenv.config({ path: envPath });
 
 // Import after loading environment variables
-import connectDB from './config/mongodb.js';
-import passport from './config/passport.js';
-import { logger, errorHandler } from './utils/logger.js';
-import productRoutes from './api/routes/products.js';
-import searchRoutes from './api/routes/search.js';
-import storefrontRoutes from './api/routes/storefront.js';
-import offersRoutes from './api/routes/offers.js';
-import adminRoutes from './api/routes/admin.js';
-import profileRoutes from './api/routes/profile.js';
-import jobsRoutes from './api/routes/jobs.js';
-import merchantsRoutes from './api/routes/merchants.js';
-import ordersRoutes from './api/routes/orders.js';
-import analyticsRoutes from './api/routes/analytics.js';
-import usersRoutes from './api/routes/users.js';
-import systemRoutes from './api/routes/system.js';
-import auditRoutes from './api/routes/audit.js';
-import cartRoutes from './api/routes/cart.js';
-import authRoutes from './api/routes/auth.js';
+const [
+  { default: connectDB },
+  { default: passport },
+  { logger, errorHandler },
+  { default: productRoutes },
+  { default: searchRoutes },
+  { default: storefrontRoutes },
+  { default: offersRoutes },
+  { default: adminRoutes },
+  { default: profileRoutes },
+  { default: jobsRoutes },
+  { default: merchantsRoutes },
+  { default: ordersRoutes },
+  { default: analyticsRoutes },
+  { default: usersRoutes },
+  { default: systemRoutes },
+  { default: auditRoutes },
+  { default: cartRoutes },
+  { default: authRoutes }
+] = await Promise.all([
+  import('./config/mongodb.js'),
+  import('./config/passport.js'),
+  import('./utils/logger.js'),
+  import('./api/routes/products.js'),
+  import('./api/routes/search.js'),
+  import('./api/routes/storefront.js'),
+  import('./api/routes/offers.js'),
+  import('./api/routes/admin.js'),
+  import('./api/routes/profile.js'),
+  import('./api/routes/jobs.js'),
+  import('./api/routes/merchants.js'),
+  import('./api/routes/orders.js'),
+  import('./api/routes/analytics.js'),
+  import('./api/routes/users.js'),
+  import('./api/routes/system.js'),
+  import('./api/routes/audit.js'),
+  import('./api/routes/cart.js'),
+  import('./api/routes/auth.js')
+]);
 
 const app = express();
 const PORT = process.env.PORT || 5000;

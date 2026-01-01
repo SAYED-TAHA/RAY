@@ -1,3 +1,4 @@
+"use client";
 
 import React, { useState } from 'react';
 import { 
@@ -9,12 +10,8 @@ import { dashboardConfigs, colorClasses } from '../../shared/config';
 import Header from '../../shared/layout/Header';
 import CalendarView from '../../shared/views/CalendarView';
 import ClinicOverview from './ClinicOverview';
-import PrescriptionManager from './PrescriptionManager';
-import PatientsDirectory from './PatientsDirectory';
 // import ServicePOS from '../../shared/pos/ServicePOS';
-import LabManager from './LabManager';
 import UniversalDataView from '../../shared/views/UniversalDataView';
-import ReviewsManager from '../../shared/feedback/ReviewsManager';
 import SettingsView from '../../shared/views/SettingsView';
 import NotificationsView from '../../shared/views/NotificationsView';
 import ProfileView from '../../shared/views/ProfileView';
@@ -66,17 +63,22 @@ const ClinicDashboard: React.FC<Props> = ({ onLogout, onSwitchType }) => {
       case 'appointments':
         return <CalendarView type="clinic" theme={theme} />;
       case 'patients':
-        return <PatientsDirectory />;
+        return <UniversalDataView type="customers" theme={theme} />;
       case 'prescriptions':
-        return <PrescriptionManager />;
+        return <UniversalDataView type="orders" theme={theme} />;
       case 'lab':
-        return <LabManager />;
+        return <UniversalDataView type="orders" theme={theme} />;
       case 'pharmacy':
         return <UniversalDataView type="pharmacy" theme={theme} />;
       case 'finance':
         return <div className="p-6 text-center text-gray-600">نقطة البيع</div>;
       case 'reviews':
-        return <ReviewsManager />;
+        return (
+          <div className="p-6 bg-white rounded-2xl shadow-sm border border-gray-100 text-gray-700">
+            <h2 className="text-xl font-bold mb-2">التقييمات</h2>
+            <p className="text-sm text-gray-500">قريباً...</p>
+          </div>
+        );
       case 'settings':
         return <SettingsView />;
       case 'notifications':

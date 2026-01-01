@@ -1,3 +1,4 @@
+"use client";
 
 import React, { useState } from 'react';
 import { 
@@ -9,6 +10,7 @@ import Header from '../../shared/layout/Header';
 import CarWashOverview from './CarWashOverview';
 import CalendarView from '../../shared/views/CalendarView';
 import UniversalDataView from '../../shared/views/UniversalDataView';
+import Overview from '../../shared/views/Overview';
 import SettingsView from '../../shared/views/SettingsView';
 import NotificationsView from '../../shared/views/NotificationsView';
 import ProfileView from '../../shared/views/ProfileView';
@@ -41,9 +43,11 @@ const CarWashDashboard: React.FC<Props> = ({ onLogout, onSwitchType }) => {
         <SidebarItem icon={LayoutDashboard} label="الأسطول والعمليات" id="overview" active={activeTab} setTab={setActiveTab} />
         <SidebarItem icon={Calendar} label="جدول الغسيل" id="schedule" active={activeTab} setTab={setActiveTab} highlight />
         <SidebarItem icon={Truck} label="وحدات الغسيل (Vans)" id="fleet" active={activeTab} setTab={setActiveTab} />
+        <SidebarItem icon={Droplets} label="طلبات الغسيل" id="jobs" active={activeTab} setTab={setActiveTab} />
         <SidebarItem icon={Layers} label="مخزون المواد" id="inventory" active={activeTab} setTab={setActiveTab} />
         <SidebarItem icon={Users} label="قاعدة العملاء" id="customers" active={activeTab} setTab={setActiveTab} />
         <SidebarItem icon={DollarSign} label="الإيرادات" id="finance" active={activeTab} setTab={setActiveTab} />
+        <SidebarItem icon={DollarSign} label="التقارير" id="reports" active={activeTab} setTab={setActiveTab} />
         
         <div className="my-4 border-t border-cyan-800 opacity-50"></div>
         <SidebarItem icon={Settings} label="الإعدادات" id="settings" active={activeTab} setTab={setActiveTab} />
@@ -63,13 +67,23 @@ const CarWashDashboard: React.FC<Props> = ({ onLogout, onSwitchType }) => {
       case 'schedule':
         return <CalendarView type="carwash" theme={theme} />;
       case 'fleet':
-        return <UniversalDataView type="service_orders" theme={theme} />;
+        return <UniversalDataView type="users" theme={theme} />;
+      case 'jobs':
+        return <UniversalDataView type="orders" theme={theme} />;
       case 'inventory':
         return <UniversalDataView type="products" theme={theme} />;
       case 'customers':
         return <UniversalDataView type="customers" theme={theme} />;
-      case 'expenses':
-        return <div className="p-6 text-center text-gray-600">المصروفات</div>;
+      case 'finance':
+      case 'reports':
+        return (
+          <Overview
+            config={config}
+            currentBusinessType="carwash"
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
       case 'settings':
         return <SettingsView />;
       case 'notifications':

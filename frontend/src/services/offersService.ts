@@ -3,7 +3,7 @@
  * التواصل مع API للحصول على العروض والتعامل معها
  */
 
-import { API_URL, getHeaders } from '@/utils/api';
+import { getHeaders } from '@/utils/api';
 
 export interface Offer {
   id: string;
@@ -21,7 +21,7 @@ export interface Offer {
  */
 export const fetchFeaturedOffers = async (): Promise<Offer[]> => {
   try {
-    const response = await fetch(`${API_URL}/api/offers/featured`);
+    const response = await fetch('/api/offers/featured');
     if (!response.ok) {
       throw new Error('فشل جلب العروض');
     }
@@ -37,7 +37,7 @@ export const fetchFeaturedOffers = async (): Promise<Offer[]> => {
  */
 export const fetchOffer = async (id: string): Promise<Offer | null> => {
   try {
-    const response = await fetch(`${API_URL}/api/offers/${id}`);
+    const response = await fetch(`/api/offers/${id}`);
     if (!response.ok) {
       throw new Error('فشل جلب العرض');
     }
@@ -53,7 +53,7 @@ export const fetchOffer = async (id: string): Promise<Offer | null> => {
  */
 export const createOffer = async (offer: Omit<Offer, 'id'>): Promise<Offer | null> => {
   try {
-    const response = await fetch(`${API_URL}/api/offers`, {
+    const response = await fetch('/api/offers', {
       method: 'POST',
       headers: getHeaders('application/json'),
       body: JSON.stringify(offer)
@@ -73,7 +73,7 @@ export const createOffer = async (offer: Omit<Offer, 'id'>): Promise<Offer | nul
  */
 export const updateOffer = async (id: string, offer: Partial<Offer>): Promise<Offer | null> => {
   try {
-    const response = await fetch(`${API_URL}/api/offers/${id}`, {
+    const response = await fetch(`/api/offers/${id}`, {
       method: 'PUT',
       headers: getHeaders('application/json'),
       body: JSON.stringify(offer)
@@ -93,7 +93,7 @@ export const updateOffer = async (id: string, offer: Partial<Offer>): Promise<Of
  */
 export const deleteOffer = async (id: string): Promise<boolean> => {
   try {
-    const response = await fetch(`${API_URL}/api/offers/${id}`, {
+    const response = await fetch(`/api/offers/${id}`, {
       method: 'DELETE',
       headers: getHeaders('application/json')
     });

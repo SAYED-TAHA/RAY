@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
 
 interface OptimizedImageProps {
   src: string;
@@ -34,25 +33,23 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
   const imageSrc = src.includes('unsplash') ? fallback : src;
 
   return (
-    <Image
+    <img
       src={imageSrc}
       alt={alt}
-      width={width}
-      height={height}
-      fill={fill}
-      sizes={sizes}
-      quality={quality}
-      priority={priority}
-      placeholder={placeholder}
       className={className}
+      width={fill ? undefined : width}
+      height={fill ? undefined : height}
+      loading={priority ? 'eager' : 'lazy'}
       onError={(e) => {
         // Fallback to placeholder if image fails
-        const target = e.target as HTMLImageElement;
+        const target = e.currentTarget;
         target.src = fallback;
       }}
       style={{
         objectFit: 'cover',
-        objectPosition: 'center'
+        objectPosition: 'center',
+        width: fill ? '100%' : undefined,
+        height: fill ? '100%' : undefined,
       }}
     />
   );
