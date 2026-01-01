@@ -9,7 +9,7 @@ import { rateLimiter, strictRateLimiter } from '../../middleware/rateLimiter.js'
 
 const router = express.Router();
 
-router.post('/search', rateLimiter, async (req, res) => {
+router.post('/search', rateLimiter(), async (req, res) => {
   try {
     res.json({ success: true });
   } catch (error) {

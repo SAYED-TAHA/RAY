@@ -13,10 +13,10 @@ import { rateLimiter } from '../../middleware/rateLimiter.js';
 const router = express.Router();
 
 // Protected routes - require authentication with rate limiting
-router.get('/', authenticateToken, rateLimiter, getCart);
-router.post('/add', authenticateToken, rateLimiter, addToCart);
-router.put('/update', authenticateToken, rateLimiter, updateCartItem);
-router.delete('/remove', authenticateToken, rateLimiter, removeFromCart);
-router.delete('/clear', authenticateToken, rateLimiter, clearCart);
+router.get('/', authenticateToken, rateLimiter(), getCart);
+router.post('/add', authenticateToken, rateLimiter(), addToCart);
+router.put('/update', authenticateToken, rateLimiter(), updateCartItem);
+router.delete('/remove', authenticateToken, rateLimiter(), removeFromCart);
+router.delete('/clear', authenticateToken, rateLimiter(), clearCart);
 
 export default router;

@@ -6,7 +6,7 @@ import { rateLimiter, strictRateLimiter } from '../../middleware/rateLimiter.js'
 const router = express.Router();
 
 // جلب كل العروض
-router.get('/', rateLimiter, (req, res) => {
+router.get('/', rateLimiter(), (req, res) => {
   (async () => {
     try {
       const filter = {};
@@ -26,7 +26,7 @@ router.get('/', rateLimiter, (req, res) => {
 });
 
 // جلب العروض المميزة
-router.get('/featured', rateLimiter, (req, res) => {
+router.get('/featured', rateLimiter(), (req, res) => {
   (async () => {
     try {
       const offers = await Offer.find({ featured: true }).sort({ createdAt: -1 }).limit(4);
@@ -39,7 +39,7 @@ router.get('/featured', rateLimiter, (req, res) => {
 });
 
 // جلب عرض واحد
-router.get('/:id', rateLimiter, (req, res) => {
+router.get('/:id', rateLimiter(), (req, res) => {
   (async () => {
     try {
       const offer = await Offer.findById(req.params.id);
