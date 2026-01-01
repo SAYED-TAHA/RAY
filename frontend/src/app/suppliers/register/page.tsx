@@ -2,15 +2,21 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/useAuth';
 import { 
   Building2, Mail, Phone, MapPin, Package, Upload, 
   CheckCircle, ArrowLeft, Eye, EyeOff, Star
 } from 'lucide-react';
+import { suppliersService } from '@/services/suppliersService';
 
 export default function SupplierRegisterPage() {
   const router = useRouter();
+  const { register, user, isAuthenticated } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [step, setStep] = useState(1);
+  const [submitLoading, setSubmitLoading] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const isAuthUserBlocked = isAuthenticated && user?.role === 'user';
   const [formData, setFormData] = useState<{
     companyName: string;
     contactPerson: string;
@@ -125,16 +131,68 @@ export default function SupplierRegisterPage() {
     if (step > 1) setStep(step - 1);
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (formData.password !== formData.confirmPassword) {
-      alert('كلمات المرور غير متطابقة');
+    setSubmitError(null);
+
+    if (!isAuthenticated) {
+      if (formData.password !== formData.confirmPassword) {
+        setSubmitError('كلمات المرور غير متطابقة');
+        return;
+      }
+
+      if (formData.password.length < 8) {
+        setSubmitError('كلمة المرور يجب أن تكون 8 أحرف على الأقل');
+        return;
+      }
+    } else if (isAuthUserBlocked) {
+      setSubmitError('حسابك الحالي (مستخدم عادي) لا يمكنه تسجيل مورد. سجل بحساب تاجر أو مدير.');
       return;
     }
+
+    const products = formData.products.map(p => p.trim()).filter(Boolean);
+    if (products.length === 0) {
+      setSubmitError('أضف منتج واحد على الأقل');
+      return;
+    }
+
+    setSubmitLoading(true);
+    try {
+      if (!isAuthenticated) {
+        await register({
+          name: formData.contactPerson.trim() || formData.companyName.trim(),
+          email: formData.email.trim(),
+          password: formData.password,
+          role: 'merchant',
+        });
+      }
+
+      const response = await suppliersService.createSupplier({
+        name: formData.companyName.trim(),
+        category: formData.category,
+        rating: 0,
+        location: formData.location.trim(),
+        phone: formData.phone.trim(),
+        email: formData.email.trim(),
+        description: formData.description.trim(),
+        products,
+        delivery: formData.delivery,
+        verified: false,
+      });
+
+      if (!response.success) {
+        setSubmitError(response.message || 'فشل تسجيل المورد');
+        return;
+      }
+
+      const createdId = response?.data?.id;
+      router.push(createdId ? `/suppliers?created=${encodeURIComponent(createdId)}` : '/suppliers');
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'فشل تسجيل المورد');
+    } finally {
+      setSubmitLoading(false);
+    }
     
-    console.log('تسجيل مورد:', formData);
-    alert('تم تسجيلك ك مورد بنجاح! مرحباً بك في منصة راي مصر.');
-    router.push('/supplier/dashboard');
   };
 
   const progress = (step / 4) * 100;
@@ -179,6 +237,17 @@ export default function SupplierRegisterPage() {
       {/* Form */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-lg p-8">
+          {submitError && (
+            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-red-800 font-bold">{submitError}</p>
+            </div>
+          )}
+          {isAuthUserBlocked && !submitError && (
+            <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+              <p className="text-yellow-900 font-bold">لا يمكنك تسجيل مورد بحساب مستخدم عادي.</p>
+              <p className="text-yellow-800 text-sm mt-1">سجل دخول بحساب تاجر أو أنشئ حساب تاجر من صفحة التسجيل.</p>
+            </div>
+          )}
           {/* Step 1: Basic Info */}
           {step === 1 && (
             <div className="space-y-6">
@@ -245,44 +314,48 @@ export default function SupplierRegisterPage() {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">
-                    كلمة المرور *
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      name="password"
-                      value={formData.password}
-                      onChange={handleChange}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 pr-10"
-                      placeholder="••••••••"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute left-3 top-3 text-gray-400"
-                    >
-                      {showPassword ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
-                    </button>
-                  </div>
-                </div>
+                {!isAuthenticated && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">
+                        كلمة المرور *
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          name="password"
+                          value={formData.password}
+                          onChange={handleChange}
+                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 pr-10"
+                          placeholder="••••••••"
+                          required={!isAuthenticated}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute left-3 top-3 text-gray-400"
+                        >
+                          {showPassword ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
+                        </button>
+                      </div>
+                    </div>
 
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">
-                    تأكيد كلمة المرور *
-                  </label>
-                  <input
-                    type="password"
-                    name="confirmPassword"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    placeholder="••••••••"
-                    required
-                  />
-                </div>
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-2">
+                        تأكيد كلمة المرور *
+                      </label>
+                      <input
+                        type="password"
+                        name="confirmPassword"
+                        value={formData.confirmPassword}
+                        onChange={handleChange}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                        placeholder="••••••••"
+                        required={!isAuthenticated}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -518,9 +591,10 @@ export default function SupplierRegisterPage() {
             ) : (
               <button
                 type="submit"
-                className="px-6 py-3 bg-green-600 text-white rounded-lg font-bold hover:bg-green-700 mr-auto"
+                disabled={submitLoading}
+                className="px-6 py-3 bg-green-600 text-white rounded-lg font-bold hover:bg-green-700 mr-auto disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                إرسال طلب التسجيل
+                {submitLoading ? 'جاري الإرسال...' : 'إرسال طلب التسجيل'}
               </button>
             )}
           </div>

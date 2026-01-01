@@ -1,16 +1,22 @@
 "use client";
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { 
   Users, Search, Filter, Star, MapPin, Phone, Mail, 
   ChevronRight, Building2, Package, Truck, Clock
 } from 'lucide-react';
+import { suppliersService, Supplier } from '@/services/suppliersService';
 
 export default function SuppliersPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const createdId = searchParams.get('created');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const categories = [
     { id: 'all', name: 'جميع الفئات' },
@@ -25,86 +31,27 @@ export default function SuppliersPage() {
     { id: 'other', name: 'أخرى' }
   ];
 
-  const suppliers = [
-    {
-      id: 1,
-      name: 'شركة النور للمواد الغذائية',
-      category: 'food',
-      rating: 4.8,
-      location: 'القاهرة',
-      phone: '01012345678',
-      email: 'info@alnour-food.com',
-      description: 'توريد جميع أنواع المواد الغذائية للفنادق والمطاعم',
-      products: ['مواد غذائية', 'مخبوزات', 'مشروبات'],
-      delivery: '24 ساعة',
-      verified: true
-    },
-    {
-      id: 2,
-      name: 'مصر للإلكترونيات',
-      category: 'electronics',
-      rating: 4.6,
-      location: 'الجيزة',
-      phone: '01234567890',
-      email: 'sales@egypt-electronics.com',
-      description: 'توريد الأجهزة الإلكترونية والمعدات التقنية',
-      products: ['هواتف', 'كمبيوتر', 'ملحقات'],
-      delivery: '48 ساعة',
-      verified: true
-    },
-    {
-      id: 3,
-      name: 'الملابس الجاهزة',
-      category: 'clothing',
-      rating: 4.5,
-      location: 'الإسكندرية',
-      phone: '01123456789',
-      email: 'info@ready-clothing.com',
-      description: 'توريد الملابس الجاهزة للمحلات التجارية',
-      products: ['رجالي', 'نسائي', 'أطفال'],
-      delivery: '72 ساعة',
-      verified: false
-    },
-    {
-      id: 4,
-      name: 'المستلزمات الطبية',
-      category: 'medical',
-      rating: 4.9,
-      location: 'القاهرة',
-      phone: '01098765432',
-      email: 'medical@supplies.com',
-      description: 'توريد جميع المستلزمات الطبية للعيادات والمستشفيات',
-      products: ['معدات طبية', 'أدوات جراحية', 'مستلزمات وقائية'],
-      delivery: '12 ساعة',
-      verified: true
-    },
-    {
-      id: 5,
-      name: 'مواد البناء المتقدمة',
-      category: 'construction',
-      rating: 4.4,
-      location: 'العاشر من رمضان',
-      phone: '01234567891',
-      email: 'info@building-materials.com',
-      description: 'توريد مواد البناء للمقاولات والمشاريع',
-      products: ['أسمنت', 'حديد', 'طوب'],
-      delivery: '48 ساعة',
-      verified: true
-    },
-    {
-      id: 6,
-      name: 'الأثاث الحديث',
-      category: 'furniture',
-      rating: 4.7,
-      location: 'الدقي',
-      phone: '01012345679',
-      email: 'furniture@modern.com',
-      description: 'توريد الأثاث للمكاتب والمنازل',
-      products: ['مكاتب', 'كراسي', 'طاولات'],
-      delivery: '72 ساعة',
-      verified: false
+  useEffect(() => {
+    fetchSuppliers();
+  }, []);
+
+  const fetchSuppliers = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await suppliersService.getSuppliers();
+      if (response.success) {
+        setSuppliers(response.data);
+      } else {
+        setError(response.message || 'Failed to fetch suppliers');
+      }
+    } catch (err) {
+      setError('Failed to fetch suppliers');
+      console.error('Error fetching suppliers:', err);
+    } finally {
+      setLoading(false);
     }
-  ];
+  };
 
   const filteredSuppliers = suppliers.filter(supplier => {
     const matchesSearch = supplier.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -113,7 +60,7 @@ export default function SuppliersPage() {
     return matchesSearch && matchesCategory;
   });
 
-  const handleContactSupplier = (supplier: typeof suppliers[0]) => {
+  const handleContactSupplier = (supplier: Supplier) => {
     router.push(`/suppliers/${supplier.id}`);
   };
 
@@ -196,78 +143,114 @@ export default function SuppliersPage() {
       {/* Suppliers Grid */}
       <section className="py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredSuppliers.map(supplier => (
-              <div key={supplier.id} className="bg-white rounded-xl shadow-lg hover:shadow-xl transition p-6">
-                {/* Header */}
-                <div className="flex justify-between items-start mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                      <Building2 className="w-6 h-6 text-blue-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-gray-900">{supplier.name}</h3>
-                      {supplier.verified && (
-                        <span className="inline-flex items-center gap-1 text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">
-                          <Star className="w-3 h-3" />
-                          موثوق
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="text-left">
-                    <div className="flex items-center gap-1">
-                      <Star className="w-4 h-4 text-yellow-500" />
-                      <span className="font-bold text-gray-900">{supplier.rating}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Description */}
-                <p className="text-gray-600 text-sm mb-4">{supplier.description}</p>
-
-                {/* Products */}
-                <div className="mb-4">
-                  <p className="text-sm font-bold text-gray-700 mb-2">المنتجات:</p>
-                  <div className="flex flex-wrap gap-1">
-                    {supplier.products.map((product, index) => (
-                      <span key={index} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
-                        {product}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Info */}
-                <div className="space-y-2 text-sm text-gray-600 mb-4">
-                  <div className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4" />
-                    <span>{supplier.location}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Truck className="w-4 h-4" />
-                    <span>توصيل خلال {supplier.delivery}</span>
-                  </div>
-                </div>
-
-                {/* Contact Button */}
-                <button
-                  onClick={() => handleContactSupplier(supplier)}
-                  className="w-full bg-blue-600 text-white py-2 rounded-lg font-bold hover:bg-blue-700 transition flex items-center justify-center gap-2"
-                >
-                  تواصل مع المورد
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-
-          {filteredSuppliers.length === 0 && (
+          {loading && (
             <div className="text-center py-12">
-              <Users className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-xl font-bold text-gray-900 mb-2">لم يتم العثور على موردين</h3>
-              <p className="text-gray-600">حاول تغيير معايير البحث أو الفئة</p>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+              <p className="text-gray-600">جاري تحميل الموردين...</p>
             </div>
+          )}
+
+          {error && (
+            <div className="text-center py-12">
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                <p className="text-red-800">{error}</p>
+              </div>
+              <button
+                onClick={fetchSuppliers}
+                className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 transition"
+              >
+                إعادة المحاولة
+              </button>
+            </div>
+          )}
+
+          {!loading && !error && (
+            <>
+              {createdId && (
+                <div className="mb-6 bg-green-50 border border-green-200 rounded-lg p-4">
+                  <p className="text-green-900 font-bold">تم تسجيل المورد بنجاح</p>
+                  <p className="text-green-800 text-sm mt-1">ستجد المورد الجديد مميز باللون الأخضر داخل القائمة.</p>
+                </div>
+              )}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredSuppliers.map(supplier => (
+                  <div
+                    key={supplier.id}
+                    className={`bg-white rounded-xl shadow-lg hover:shadow-xl transition p-6 ${
+                      createdId && supplier.id === createdId ? 'ring-2 ring-green-400 shadow-green-100' : ''
+                    }`}
+                  >
+                    {/* Header */}
+                    <div className="flex justify-between items-start mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                          <Building2 className="w-6 h-6 text-blue-600" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-gray-900">{supplier.name}</h3>
+                          {supplier.verified && (
+                            <span className="inline-flex items-center gap-1 text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">
+                              <Star className="w-3 h-3" />
+                              موثوق
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-left">
+                        <div className="flex items-center gap-1">
+                          <Star className="w-4 h-4 text-yellow-500" />
+                          <span className="font-bold text-gray-900">{supplier.rating}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Description */}
+                    <p className="text-gray-600 text-sm mb-4">{supplier.description}</p>
+
+                    {/* Products */}
+                    <div className="mb-4">
+                      <p className="text-sm font-bold text-gray-700 mb-2">المنتجات:</p>
+                      <div className="flex flex-wrap gap-1">
+                        {supplier.products.map((product, index) => (
+                          <span key={index} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
+                            {product}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Info */}
+                    <div className="space-y-2 text-sm text-gray-600 mb-4">
+                      <div className="flex items-center gap-2">
+                        <MapPin className="w-4 h-4" />
+                        <span>{supplier.location}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Truck className="w-4 h-4" />
+                        <span>توصيل خلال {supplier.delivery}</span>
+                      </div>
+                    </div>
+
+                    {/* Contact Button */}
+                    <button
+                      onClick={() => handleContactSupplier(supplier)}
+                      className="w-full bg-blue-600 text-white py-2 rounded-lg font-bold hover:bg-blue-700 transition flex items-center justify-center gap-2"
+                    >
+                      تواصل مع المورد
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {filteredSuppliers.length === 0 && (
+                <div className="text-center py-12">
+                  <Users className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                  <h3 className="text-xl font-bold text-gray-900 mb-2">لم يتم العثور على موردين</h3>
+                  <p className="text-gray-600">حاول تغيير معايير البحث أو الفئة</p>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
