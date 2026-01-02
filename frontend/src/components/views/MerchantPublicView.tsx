@@ -6,6 +6,7 @@ import {
   Loader, AlertCircle
 } from 'lucide-react';
 import axios from 'axios';
+import { fetchMerchantById } from '@/services/merchantsService';
 import MerchantHero from '../merchant/MerchantHero';
 import MerchantOrdering from '../merchant/MerchantOrdering';
 import MerchantCart from '../merchant/MerchantCart';
@@ -20,14 +21,11 @@ import TableBooking from '../merchant/TableBooking';
 import ProductDetailView from './ProductDetailView'; // استخدام الملف الجديد بدون Context
 
 interface MerchantData {
-  id: string;
+  _id: string;
   name: string;
-  category: string;
-  cover?: string;
-  gallery?: string[];
-  staff?: any[];
-  services?: any[];
-  menuItems?: any[];
+  business?: any;
+  verification: any;
+  status: string;
   [key: string]: any;
 }
 
@@ -38,10 +36,10 @@ interface MerchantProps {
 
 const MerchantPublicView: React.FC<MerchantProps> = ({ merchant, onBack }) => {
   // Determine Mode
-  const isBooking = ['clinic', 'beauty', 'health', 'gym', 'salon', 'services'].includes(merchant.category);
-  const isShowcase = ['realestate', 'cars'].includes(merchant.category);
-  const isOrdering = ['shopping'].includes(merchant.category) || !merchant.category;
-  const isRestaurant = ['food', 'restaurant', 'cafe'].includes(merchant.category);
+  const isBooking = ['clinic', 'beauty', 'health', 'gym', 'salon', 'services'].includes(merchant.business?.businessType);
+  const isShowcase = ['realestate', 'cars'].includes(merchant.business?.businessType);
+  const isOrdering = ['shopping'].includes(merchant.business?.businessType) || !merchant.business?.businessType;
+  const isRestaurant = ['food', 'restaurant', 'cafe'].includes(merchant.business?.businessType);
 
   // Set default tab based on mode
   const [activeTab, setActiveTab] = useState(isBooking ? 'main' : isShowcase ? 'showcase' : isRestaurant ? 'menu' : 'menu');
@@ -64,45 +62,37 @@ const MerchantPublicView: React.FC<MerchantProps> = ({ merchant, onBack }) => {
   const [categories, setCategories] = useState<string[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [dataError, setDataError] = useState<string | null>(null);
+  const [merchantDetails, setMerchantDetails] = useState<MerchantData | null>(null);
   
   // Mock owner check - في الواقع ستأتي من auth context
   const isOwner = false;
 
-  // Fetch merchant data (staff, services, menu items, gallery)
+  // Fetch merchant data from API
   useEffect(() => {
     const fetchMerchantData = async () => {
       try {
         setLoadingData(true);
         setDataError(null);
         
-        // Fetch merchant details
-        const merchantResponse = await axios.get<MerchantData>(`/api/merchants/${merchant.id}`);
-        const merchantData = merchantResponse.data as MerchantData;
+        // Fetch merchant details from API
+        const merchantData = await fetchMerchantById(merchant.id);
         
-        // Set gallery images
-        setGalleryImages(merchantData.gallery || [
-          merchant.cover || '/api/placeholder/1920/600'
-        ]);
-        
-        // Set staff list if available
-        if (merchantData.staff) {
-          setStaffList(merchantData.staff);
-        }
-        
-        // Set services if available
-        if (merchantData.services) {
-          setServicesList(merchantData.services);
-        }
-        
-        // Set menu items if available
-        if (merchantData.menuItems) {
-          setMenuItems(merchantData.menuItems);
-          const categorySet = new Set(merchantData.menuItems.map((item: any) => item.category));
-          const uniqueCategories = ['الكل', ...Array.from(categorySet)];
-          setCategories(uniqueCategories);
+        if (merchantData) {
+          setMerchantDetails(merchantData);
+          
+          // Set gallery images
+          setGalleryImages([
+            merchantData.business?.coverImage || '/api/placeholder/1920/600'
+          ]);
+          
+          // Set default categories based on business type
+          if (isRestaurant) {
+            setCategories(['الكل', 'مشويات', 'مقبلات', 'أطباق رئيسية', 'سلطات']);
+          } else {
+            setCategories(['الكل', 'ملابس', 'أحذية', 'إكسسوارات', 'عروض']);
+          }
         } else {
-          // Fallback categories
-          setCategories(isRestaurant ? ['الكل', 'مشويات', 'مقبلات', 'أطباق رئيسية', 'سلطات'] : ['الكل', 'ملابس', 'أحذية', 'إكسسوارات', 'عروض']);
+          throw new Error('Merchant not found');
         }
       } catch (err) {
         console.error('Error fetching merchant data:', err);
@@ -220,12 +210,13 @@ const MerchantPublicView: React.FC<MerchantProps> = ({ merchant, onBack }) => {
     <div className="min-h-screen bg-gray-50 pb-20 animate-in fade-in duration-300">
       
       <MerchantHero 
-        merchant={merchant} 
+        merchant={merchantDetails || merchant} 
         onBack={onBack}
         isFavorite={isFavorite}
         toggleFavorite={() => setIsFavorite(!isFavorite)}
         handleShare={handleShare}
         showShareToast={showShareToast}
+        customConfig={merchantDetails?.business}
       />
 
       {/* Tabs Navigation */}

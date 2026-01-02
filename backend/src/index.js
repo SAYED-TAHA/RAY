@@ -33,7 +33,8 @@ const [
   { default: systemRoutes },
   { default: auditRoutes },
   { default: cartRoutes },
-  { default: authRoutes }
+  { default: authRoutes },
+  { default: suppliersRoutes }
 ] = await Promise.all([
   import('./config/mongodb.js'),
   import('./config/passport.js'),
@@ -52,7 +53,8 @@ const [
   import('./api/routes/system.js'),
   import('./api/routes/audit.js'),
   import('./api/routes/cart.js'),
-  import('./api/routes/auth.js')
+  import('./api/routes/auth.js'),
+  import('./api/routes/suppliers.js')
 ]);
 
 const app = express();
@@ -122,6 +124,7 @@ app.use('/api/users', usersRoutes);
 app.use('/api/system', systemRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/cart', cartRoutes);
+app.use('/api/suppliers', suppliersRoutes);
 
 // Health Check
 app.get('/', (req, res) => {

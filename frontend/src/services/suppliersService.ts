@@ -1,5 +1,6 @@
 import { getDataMode } from './localDataStore';
-import { API_CONFIG, getHeaders as getApiHeaders } from '@/utils/api';
+import { API_CONFIG } from '@/utils/api';
+import { getAuthHeaders } from '@/utils/authToken';
 
 export interface Supplier {
   id: string;
@@ -61,7 +62,7 @@ class SuppliersService {
 
       const response = await fetch(suppliersBaseUrl(), {
         method: 'GET',
-        headers: getApiHeaders(),
+        headers: getAuthHeaders(),
       });
 
       if (!response.ok) {
@@ -99,7 +100,7 @@ class SuppliersService {
 
       const response = await fetch(`${suppliersBaseUrl()}/${id}`, {
         method: 'GET',
-        headers: getApiHeaders(),
+        headers: getAuthHeaders(),
       });
 
       if (!response.ok) {
@@ -137,7 +138,7 @@ class SuppliersService {
 
       const response = await fetch(suppliersBaseUrl(), {
         method: 'POST',
-        headers: getApiHeaders(),
+        headers: getAuthHeaders(),
         body: JSON.stringify(supplier),
       });
 
@@ -176,7 +177,7 @@ class SuppliersService {
 
       const response = await fetch(`${suppliersBaseUrl()}/${id}`, {
         method: 'PUT',
-        headers: getApiHeaders(),
+        headers: getAuthHeaders(),
         body: JSON.stringify(supplier),
       });
 
@@ -215,7 +216,7 @@ class SuppliersService {
 
       const response = await fetch(`${suppliersBaseUrl()}/${id}`, {
         method: 'DELETE',
-        headers: getApiHeaders(),
+        headers: getAuthHeaders(),
       });
 
       if (!response.ok) {

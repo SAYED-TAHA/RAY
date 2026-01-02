@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/components/common/useTheme';
 import { 
@@ -21,10 +21,55 @@ const SystemsHubWorldwide: React.FC<SystemsHubWorldwideProps> = ({ onSystemSelec
   const { theme, language, toggleTheme, toggleLanguage } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    totalMerchants: 0,
+    totalCountries: 0,
+    totalSystems: 0
+  });
+  const [statsLoading, setStatsLoading] = useState(true);
   
   const handleGoToMerchant = () => {
     router.push('/merchant/supermarket-khair-zaman');
   };
+
+  // Fetch public stats
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        setStatsLoading(true);
+        const response = await fetch('/api/public-stats');
+        if (response.ok) {
+          const data = await response.json();
+          setStats({
+            totalUsers: data.totalUsers || 0,
+            totalMerchants: data.totalMerchants || 0,
+            totalCountries: data.totalCountries || 0,
+            totalSystems: 25 // Fixed count of available systems
+          });
+        }
+      } catch (error) {
+        console.error('Failed to fetch stats:', error);
+      } finally {
+        setStatsLoading(false);
+      }
+    };
+
+    fetchStats();
+    // Refresh stats every 30 seconds
+    const interval = setInterval(fetchStats, 30000);
+    
+    // Listen for merchant registration events to refresh stats immediately
+    const handleMerchantRegistered = () => {
+      fetchStats();
+    };
+    window.addEventListener('merchantRegistered', handleMerchantRegistered);
+    
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('merchantRegistered', handleMerchantRegistered);
+    };
+  }, []);
 
   const managementSystems = [
     {
@@ -140,12 +185,12 @@ const SystemsHubWorldwide: React.FC<SystemsHubWorldwideProps> = ({ onSystemSelec
   ];
 
   const worldwideStats = [
-    { number: '50,000+', label: 'عميل عالمي', icon: Globe },
-    { number: '120+', label: 'دولة', icon: Building2 },
-    { number: '25+', label: 'نظام متخصص', icon: Package },
-    { number: '99.9%', label: 'توفر الخدمة', icon: ShieldCheck },
-    { number: '500M+', label: 'معاملة سنوية', icon: CreditCard },
-    { number: '24/7', label: 'دعم عالمي', icon: Phone }
+    { number: statsLoading ? '...' : stats.totalUsers.toLocaleString(), label: 'عميل في مصر', icon: Globe },
+    { number: statsLoading ? '...' : stats.totalCountries.toLocaleString(), label: 'محافظة', icon: Building2 },
+    { number: statsLoading ? '...' : stats.totalSystems.toLocaleString(), label: 'نظام متخصص', icon: Package },
+    { number: statsLoading ? '...' : stats.totalMerchants.toLocaleString(), label: 'تاجر نشط', icon: Store },
+    { number: statsLoading ? '...' : '99.9%', label: 'موثوقية', icon: ShieldCheck },
+    { number: statsLoading ? '...' : '24/7', label: 'دعم فني', icon: Phone }
   ];
 
   const packages = [
@@ -192,8 +237,8 @@ const SystemsHubWorldwide: React.FC<SystemsHubWorldwideProps> = ({ onSystemSelec
                     <Globe className="w-6 h-6" />
                   </div>
                   <div>
-                     <h1 className={`text-2xl font-bold tracking-wide ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>RAY <span className="text-blue-600">Worldwide</span></h1>
-                     <p className={`text-[10px] uppercase tracking-widest font-semibold ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>Global Business Solutions</p>
+                     <h1 className={`text-2xl font-bold tracking-wide ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>RAY <span className="text-blue-600">Egypt</span></h1>
+                     <p className={`text-[10px] uppercase tracking-widest font-semibold ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>Egyptian Business Solutions</p>
                   </div>
                </div>
 
@@ -274,15 +319,15 @@ const SystemsHubWorldwide: React.FC<SystemsHubWorldwideProps> = ({ onSystemSelec
           <div className="flex flex-wrap justify-center gap-4 mb-8">
             <div className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-full border border-white/20">
               <Globe className="w-4 h-4 text-blue-400" />
-              <span className="text-sm font-medium">Global Platform</span>
+              <span className="text-sm font-medium">منصة مصرية</span>
             </div>
             <div className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-full border border-white/20">
               <ShieldCheck className="w-4 h-4 text-green-400" />
-              <span className="text-sm font-medium">Enterprise Security</span>
+              <span className="text-sm font-medium">معتمدة محلياً</span>
             </div>
             <div className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-full border border-white/20">
               <Zap className="w-4 h-4 text-yellow-400" />
-              <span className="text-sm font-medium">Lightning Fast</span>
+              <span className="text-sm font-medium">سريعة وموثوقة</span>
             </div>
           </div>
 
@@ -290,12 +335,12 @@ const SystemsHubWorldwide: React.FC<SystemsHubWorldwideProps> = ({ onSystemSelec
             <span className="block mb-2 text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">
               RAY
             </span>
-            <span className="block text-3xl md:text-5xl mt-2 text-white">Worldwide Solutions</span>
+            <span className="block text-3xl md:text-5xl mt-2 text-white">Egyptian Solutions</span>
           </h1>
           
           <p className="text-xl md:text-2xl text-white/90 max-w-3xl mx-auto mb-12 leading-relaxed font-light">
-            منصة عالمية متخصصة في إدارة الأعمال. 
-            <span className="text-blue-400 font-bold"> أكثر من 50,000 شركة</span> في 120 دولة تثق بنا
+            منصة مصرية متخصصة في إدارة الأعمال وعرض المنتجات.
+            <span className="text-blue-400 font-bold"> الحلول المتكاملة للسوق المصري</span>
           </p>
 
           {/* Stats Bar */}

@@ -1,0 +1,17 @@
+{
+  "name": "ray-backend-seeds",
+  "version": "1.0.0",
+  "description": "Database seeding scripts for RAY backend",
+  "type": "module",
+  "scripts": {
+    "seed": "node src/seeds/index.js",
+    "seed:users": "node -e \"import('./src/seeds/userSeed.js').then(m => m.default())\"",
+    "seed:products": "node -e \"import('./src/seeds/productSeed.js').then(m => m.default())\"",
+    "seed:orders": "node -e \"import('./src/seeds/orderSeed.js').then(m => m.default())\"",
+    "reset": "node -e \"import('./src/config/mongodb.js').then(m => m.default()).then(() => import('./src/seeds/index.js').then(s => s.default()))\""
+  },
+  "dependencies": {
+    "mongoose": "^7.0.0",
+    "bcryptjs": "^2.4.3"
+  }
+}
