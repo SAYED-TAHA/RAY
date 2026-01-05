@@ -155,3 +155,111 @@ export const cartEvents = {
     });
   }
 };
+
+// Performance monitoring
+export const performanceMonitor = {
+  mark: (name: string) => {
+    if (typeof window !== 'undefined' && window.performance) {
+      window.performance.mark(name);
+    }
+  },
+  
+  measure: (name: string, startMark: string, endMark: string) => {
+    if (typeof window !== 'undefined' && window.performance) {
+      window.performance.measure(name, startMark, endMark);
+      const measure = window.performance.getEntriesByName(name)[0];
+      return measure ? measure.duration : 0;
+    }
+    return 0;
+  },
+  
+  getNavigationTiming: () => {
+    if (typeof window !== 'undefined' && window.performance) {
+      const timing = window.performance.timing;
+      return {
+        domContentLoaded: timing.domContentLoadedEventEnd - timing.navigationStart,
+        loadComplete: timing.loadEventEnd - timing.navigationStart,
+        firstPaint: timing.responseStart - timing.navigationStart
+      };
+    }
+    return null;
+  }
+};
+
+// Optimized image loading
+export const optimizedImage = {
+  preload: (src: string) => {
+    if (typeof window !== 'undefined') {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.href = src;
+      document.head.appendChild(link);
+    }
+  },
+  
+  lazyLoad: (img: HTMLImageElement, src: string) => {
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              img.src = src;
+              observer.unobserve(img);
+            }
+          });
+        },
+        { rootMargin: '50px' }
+      );
+      observer.observe(img);
+    } else {
+      img.src = src;
+    }
+  }
+};
+
+// Fast array operations
+export const arrayUtils = {
+  unique: <T>(arr: T[]): T[] => Array.from(new Set(arr)),
+  chunk: <T>(arr: T[], size: number): T[][] => {
+    const chunks: T[][] = [];
+    for (let i = 0; i < arr.length; i += size) {
+      chunks.push(arr.slice(i, i + size));
+    }
+    return chunks;
+  },
+  flatten: <T>(arr: (T | T[])[]): T[] => {
+    return arr.reduce<T[]>((acc, val) => acc.concat(val), []);
+  }
+};
+
+// Optimized string operations
+export const stringUtils = {
+  truncate: (str: string, length: number, suffix = '...') => {
+    return str.length > length ? str.substring(0, length) + suffix : str;
+  },
+  slugify: (str: string) => {
+    return str
+      .toLowerCase()
+      .replace(/[^\w\s-]/g, '')
+      .replace(/[\s_-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+};
+
+// Fast DOM operations
+export const domUtils = {
+  ready: (fn: () => void) => {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', fn);
+    } else {
+      fn();
+    }
+  },
+  
+  batchUpdate: (updates: (() => void)[]) => {
+    requestAnimationFrame(() => {
+      updates.forEach(update => update());
+    });
+  }
+};

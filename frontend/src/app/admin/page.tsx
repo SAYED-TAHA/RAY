@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Home, Command, Users, ShoppingCart, Package, BarChart3, DollarSign, FileText, Briefcase, Shield, Server, Settings, Bell, MessageSquare, UserCheck, FileCheck, HelpCircle, Target, TrendingUp, GraduationCap, Wallet, CreditCard, TrendingDown, Crown, Palette, Layout } from 'lucide-react';
+import { Home, Command, Users, ShoppingCart, Package, BarChart3, DollarSign, FileText, Briefcase, Shield, Server, Settings, Bell, MessageSquare, UserCheck, FileCheck, HelpCircle, Target, TrendingUp, GraduationCap, Wallet, CreditCard, TrendingDown, Crown, Palette, Layout, Building2 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AdminDashboard() {
@@ -11,6 +11,7 @@ export default function AdminDashboard() {
     { icon: Users, label: 'المستخدمين', id: 'users', href: '/admin/users' },
     { icon: ShoppingCart, label: 'الطلبات', id: 'orders', href: '/admin/orders' },
     { icon: Package, label: 'المنتجات', id: 'products', href: '/admin/products' },
+    { icon: Building2, label: 'الموردين', id: 'suppliers', href: '/admin/suppliers' },
     { icon: BarChart3, label: 'التحليلات', id: 'analytics', href: '/admin/analytics' },
     { icon: DollarSign, label: 'المالية', id: 'payments', href: '/admin/payments' },
     { icon: FileText, label: 'المحتوى', id: 'content', href: '/admin/content' },

@@ -135,6 +135,11 @@ const userSchema = new mongoose.Schema({
     facebookId: { type: String, unique: true, sparse: true },
     appleId: { type: String, unique: true, sparse: true }
   },
+  // Supplier profiles
+  supplierProfiles: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Supplier'
+  }],
   isEmailVerified: {
     type: Boolean,
     default: false
@@ -245,6 +250,72 @@ userSchema.statics.findActiveMerchants = function(filters = {}) {
     'verification.business': true,
     ...filters
   }).select('-password -security.twoFactorSecret');
+};
+
+// Static method to find user by Google ID
+userSchema.statics.findByGoogleId = function(googleId) {
+  return this.findOne({ 'oauth.googleId': googleId }).select('-password -security.twoFactorSecret');
+};
+
+// Static method to find user by Facebook ID
+userSchema.statics.findByFacebookId = function(facebookId) {
+  return this.findOne({ 'oauth.facebookId': facebookId }).select('-password -security.twoFactorSecret');
+};
+
+// Static method to find user by email
+userSchema.statics.findByEmail = function(email) {
+  return this.findOne({ email: email.toLowerCase() }).select('-password -security.twoFactorSecret');
+};
+
+// Instance method to update last login
+userSchema.methods.updateLastLogin = function() {
+  this.security.lastLogin = new Date();
+  this.lastLogin = new Date();
+  return this.save();
+};
+
+// Static method to create user from Google profile
+userSchema.statics.createGoogleUser = function(googleData) {
+  return this.create({
+    username: googleData.email.split('@')[0] + '_' + Date.now(),
+    email: googleData.email,
+    password: '', // No password for OAuth users
+    name: googleData.name,
+    avatar: googleData.picture,
+    role: 'customer',
+    isEmailVerified: true,
+    oauth: {
+      googleId: googleData.id
+    },
+    security: {
+      lastLogin: new Date()
+    },
+    lastLogin: new Date(),
+    isActive: true,
+    status: 'active'
+  });
+};
+
+// Static method to create user from Facebook profile
+userSchema.statics.createFacebookUser = function(facebookData) {
+  return this.create({
+    username: facebookData.email.split('@')[0] + '_' + Date.now(),
+    email: facebookData.email,
+    password: '', // No password for OAuth users
+    name: facebookData.name,
+    avatar: facebookData.picture,
+    role: 'customer',
+    isEmailVerified: true,
+    oauth: {
+      facebookId: facebookData.id
+    },
+    security: {
+      lastLogin: new Date()
+    },
+    lastLogin: new Date(),
+    isActive: true,
+    status: 'active'
+  });
 };
 
 // Static method to create merchant from data

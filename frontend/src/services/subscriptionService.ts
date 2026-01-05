@@ -1,39 +1,12 @@
-/**
- * خدمة إدارة الاشتراكات والباقات
- * تربط بين نظام الاشتراكات والأنشطة المختلفة
- */
-
-export interface SubscriptionPlan {
-  id: string;
-  name: string;
-  description: string;
-  price: number;
-  currency: string;
-  billingCycle: 'monthly' | 'quarterly' | 'annual';
-  features: string[];
-  maxUsers?: number;
-  maxTransactions?: number;
-  storageGB?: number;
-  supportLevel: 'basic' | 'standard' | 'premium';
-  isActive: boolean;
-}
+import { subscriptionDataService, SubscriptionPlan } from './subscriptionDataService';
 
 export interface UserSubscription {
   id: string;
-  userId: string;
   planId: string;
+  status: 'active' | 'inactive' | 'cancelled' | 'expired';
   startDate: string;
-  endDate: string;
-  status: 'active' | 'expiring' | 'expired' | 'frozen' | 'cancelled';
+  endDate?: string;
   autoRenew: boolean;
-  paymentMethod?: string;
-  totalSpent: number;
-  renewalDate?: string;
-}
-
-export interface ActivitySubscription {
-  activityType: 'restaurant' | 'retail' | 'clinic' | 'gym' | 'salon' | 'pharmacy' | 'bookings';
-  requiredPlan: 'basic' | 'standard' | 'premium';
   features: {
     dashboards: string[];
     maxEmployees: number;
@@ -44,236 +17,165 @@ export interface ActivitySubscription {
   };
 }
 
-// الخطط المتاحة
-export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
-  {
-    id: 'plan-basic',
-    name: 'الباقة الأساسية',
-    description: 'مناسبة للمتاجر الصغيرة والعيادات الفردية',
-    price: 99,
-    currency: 'EGP',
-    billingCycle: 'monthly',
-    features: [
-      'لوحة تحكم أساسية',
-      'إدارة المنتجات والخدمات',
-      'إدارة العملاء',
-      'تقارير بسيطة',
-      'دعم عبر البريد الإلكتروني'
-    ],
-    maxUsers: 1,
-    maxTransactions: 1000,
-    storageGB: 5,
-    supportLevel: 'basic',
-    isActive: true
-  },
-  {
-    id: 'plan-standard',
-    name: 'الباقة المتوسطة',
-    description: 'مناسبة للمتاجر المتوسطة والعيادات الصغيرة',
-    price: 299,
-    currency: 'EGP',
-    billingCycle: 'monthly',
-    features: [
-      'جميع ميزات الباقة الأساسية',
-      'لوحات متقدمة',
-      'إدارة الموردين',
-      'تقارير متقدمة',
-      'إدارة الفروع',
-      'دعم عبر الهاتف والبريد الإلكتروني',
-      'تحديثات شهرية'
-    ],
-    maxUsers: 5,
-    maxTransactions: 10000,
-    storageGB: 50,
-    supportLevel: 'standard',
-    isActive: true
-  },
-  {
-    id: 'plan-premium',
-    name: 'الباقة المتقدمة',
-    description: 'مناسبة للمتاجر الكبيرة والعيادات المتخصصة',
-    price: 999,
-    currency: 'EGP',
-    billingCycle: 'monthly',
-    features: [
-      'جميع ميزات الباقة المتوسطة',
-      'لوحات متقدمة جداً',
-      'تحليلات ذكية بالذكاء الاصطناعي',
-      'إدارة متقدمة للموارد البشرية',
-      'تكامل مع أنظمة خارجية',
-      'دعم 24/7 مخصص',
-      'تحديثات أسبوعية',
-      'API كامل',
-      'تخصيص كامل للعلامة التجارية'
-    ],
-    maxUsers: 100,
-    maxTransactions: 100000,
-    storageGB: 500,
-    supportLevel: 'premium',
-    isActive: true
-  }
-];
-
-// متطلبات الاشتراك لكل نشاط
-export const ACTIVITY_SUBSCRIPTION_REQUIREMENTS: Record<string, ActivitySubscription> = {
-  restaurant: {
-    activityType: 'restaurant',
-    requiredPlan: 'standard',
-    features: {
-      dashboards: ['overview', 'pos', 'kitchen', 'tables', 'menu', 'delivery', 'inventory', 'reservations'],
-      maxEmployees: 50,
-      maxCustomers: 10000,
-      advancedAnalytics: true,
-      apiAccess: true,
-      customBranding: true
-    }
-  },
-  retail: {
-    activityType: 'retail',
-    requiredPlan: 'standard',
-    features: {
-      dashboards: ['overview', 'pos', 'inventory', 'suppliers', 'customers'],
-      maxEmployees: 20,
-      maxCustomers: 5000,
-      advancedAnalytics: true,
-      apiAccess: true,
-      customBranding: true
-    }
-  },
-  clinic: {
-    activityType: 'clinic',
-    requiredPlan: 'standard',
-    features: {
-      dashboards: ['overview', 'patients', 'appointments', 'prescriptions', 'lab'],
-      maxEmployees: 30,
-      maxCustomers: 8000,
-      advancedAnalytics: true,
-      apiAccess: true,
-      customBranding: true
-    }
-  },
-  gym: {
-    activityType: 'gym',
-    requiredPlan: 'basic',
-    features: {
-      dashboards: ['overview', 'members', 'subscriptions', 'classes', 'attendance'],
-      maxEmployees: 15,
-      maxCustomers: 3000,
-      advancedAnalytics: false,
-      apiAccess: false,
-      customBranding: false
-    }
-  },
-  salon: {
-    activityType: 'salon',
-    requiredPlan: 'basic',
-    features: {
-      dashboards: ['overview', 'appointments', 'services', 'staff', 'customers'],
-      maxEmployees: 10,
-      maxCustomers: 2000,
-      advancedAnalytics: false,
-      apiAccess: false,
-      customBranding: false
-    }
-  },
-  pharmacy: {
-    activityType: 'pharmacy',
-    requiredPlan: 'standard',
-    features: {
-      dashboards: ['overview', 'inventory', 'sales', 'prescriptions', 'suppliers'],
-      maxEmployees: 20,
-      maxCustomers: 5000,
-      advancedAnalytics: true,
-      apiAccess: true,
-      customBranding: true
-    }
-  },
-  bookings: {
-    activityType: 'bookings',
-    requiredPlan: 'basic',
-    features: {
-      dashboards: ['overview', 'bookings', 'calendar', 'customers', 'reports'],
-      maxEmployees: 10,
-      maxCustomers: 3000,
-      advancedAnalytics: false,
-      apiAccess: false,
-      customBranding: false
-    }
-  }
+// Get available subscription plans
+export const getSubscriptionPlans = async (): Promise<SubscriptionPlan[]> => {
+  return await subscriptionDataService.getPlans();
 };
 
-/**
- * التحقق من صلاحيات الاشتراك للنشاط
- */
-export const checkActivityAccess = (
-  userSubscription: UserSubscription | null,
-  activityType: string
-): { hasAccess: boolean; reason?: string } => {
-  if (!userSubscription) {
-    return { hasAccess: false, reason: 'لا يوجد اشتراك نشط' };
-  }
-
-  if (userSubscription.status !== 'active') {
-    return { hasAccess: false, reason: `الاشتراك ${userSubscription.status}` };
-  }
-
-  const plan = SUBSCRIPTION_PLANS.find(p => p.id === userSubscription.planId);
-  if (!plan) {
-    return { hasAccess: false, reason: 'الباقة غير موجودة' };
-  }
-
-  const activityReq = ACTIVITY_SUBSCRIPTION_REQUIREMENTS[activityType];
-  if (!activityReq) {
-    return { hasAccess: false, reason: 'النشاط غير مدعوم' };
-  }
-
-  const planLevels = { basic: 1, standard: 2, premium: 3 };
-  const userLevel = planLevels[plan.supportLevel as keyof typeof planLevels] || 0;
-  const requiredLevel = planLevels[activityReq.requiredPlan as keyof typeof planLevels] || 0;
-
-  if (userLevel < requiredLevel) {
-    return { hasAccess: false, reason: `يتطلب باقة ${activityReq.requiredPlan} أو أعلى` };
-  }
-
-  return { hasAccess: true };
+// Get a specific subscription plan
+export const getSubscriptionPlan = async (id: string): Promise<SubscriptionPlan | null> => {
+  return await subscriptionDataService.getPlanById(id);
 };
 
-/**
- * الحصول على الميزات المتاحة للاشتراك
- */
+// Get available features for a subscription and activity type
 export const getAvailableFeatures = (
   userSubscription: UserSubscription | null,
   activityType: string
 ): string[] => {
   if (!userSubscription || userSubscription.status !== 'active') {
-    return [];
+    return ['basic']; // Only basic features for non-subscribed users
   }
 
-  const plan = SUBSCRIPTION_PLANS.find(p => p.id === userSubscription.planId);
-  if (!plan) return [];
+  // Get the plan to determine available features
+  const getPlanFeatures = async (planId: string) => {
+    const plan = await subscriptionDataService.getPlanById(planId);
+    return plan?.features || [];
+  };
 
-  const activityReq = ACTIVITY_SUBSCRIPTION_REQUIREMENTS[activityType];
-  if (!activityReq) return [];
+  // This would be async in real implementation, but for now return based on subscription
+  const baseFeatures = userSubscription.features.dashboards || [];
+  
+  // Add activity-specific features based on subscription level
+  const activityFeatures: Record<string, string[]> = {
+    restaurant: ['orders', 'reservations', 'menu', 'delivery'],
+    retail: ['pos', 'inventory', 'customers', 'reports'],
+    clinic: ['appointments', 'patients', 'records', 'billing'],
+    gym: ['memberships', 'classes', 'trainers', 'equipment'],
+    salon: ['appointments', 'services', 'staff', 'products'],
+    default: ['basic']
+  };
 
-  return activityReq.features.dashboards;
+  return [...baseFeatures, ...(activityFeatures[activityType] || activityFeatures.default)];
 };
 
-/**
- * حساب أيام انتهاء الاشتراك
- */
-export const getDaysUntilExpiry = (endDate: string): number => {
-  const today = new Date();
-  const expiry = new Date(endDate);
-  const diff = expiry.getTime() - today.getTime();
-  return Math.ceil(diff / (1000 * 3600 * 24));
+// Check if user has access to a specific feature
+export const hasFeatureAccess = (
+  userSubscription: UserSubscription | null,
+  feature: string
+): boolean => {
+  if (!userSubscription || userSubscription.status !== 'active') {
+    return feature === 'basic'; // Only allow basic features for non-subscribed users
+  }
+
+  return userSubscription.features.dashboards.includes(feature) ||
+         userSubscription.features.advancedAnalytics ||
+         userSubscription.features.apiAccess;
 };
 
-/**
- * تحديد حالة الاشتراك
- */
-export const getSubscriptionStatus = (endDate: string): 'active' | 'expiring' | 'expired' => {
-  const daysLeft = getDaysUntilExpiry(endDate);
-  if (daysLeft <= 0) return 'expired';
-  if (daysLeft <= 7) return 'expiring';
-  return 'active';
+// Check activity access (for ProtectedActivity component)
+export const checkActivityAccess = (
+  userSubscription: UserSubscription | null,
+  activityType: string
+): boolean => {
+  if (!userSubscription || userSubscription.status !== 'active') {
+    return false;
+  }
+
+  const features = getAvailableFeatures(userSubscription, activityType);
+  return features.length > 0 && features.includes('basic');
+};
+
+// Get subscription status and remaining days
+export const getSubscriptionStatus = (subscription: UserSubscription | null): {
+  status: string;
+  daysRemaining: number;
+  isExpired: boolean;
+} => {
+  if (!subscription) {
+    return { status: 'no_subscription', daysRemaining: 0, isExpired: true };
+  }
+
+  const now = new Date();
+  const endDate = subscription.endDate ? new Date(subscription.endDate) : null;
+  const daysRemaining = endDate ? Math.max(0, Math.ceil((endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))) : 0;
+  const isExpired = endDate ? endDate < now : false;
+
+  return {
+    status: subscription.status,
+    daysRemaining,
+    isExpired
+  };
+};
+
+// Calculate subscription cost with discounts
+export const calculateSubscriptionCost = (
+  planId: string,
+  billingCycle: 'monthly' | 'yearly',
+  promoCode?: string
+): Promise<{ basePrice: number; finalPrice: number; discount: number }> => {
+  return new Promise(async (resolve) => {
+    const plan = await subscriptionDataService.getPlanById(planId);
+    
+    if (!plan) {
+      resolve({ basePrice: 0, finalPrice: 0, discount: 0 });
+      return;
+    }
+
+    let basePrice = plan.price;
+    let finalPrice = basePrice;
+    let discount = 0;
+
+    // Apply yearly discount (20% off)
+    if (billingCycle === 'yearly') {
+      discount = 0.2;
+      finalPrice = basePrice * 12 * (1 - discount);
+    }
+
+    // Apply promo code discount (would validate against backend)
+    if (promoCode === 'RAY20') {
+      discount += 0.1; // Additional 10% off
+      finalPrice = finalPrice * 0.9;
+    }
+
+    resolve({ basePrice, finalPrice, discount });
+  });
+};
+
+// Validate subscription limits
+export const validateSubscriptionLimits = (
+  subscription: UserSubscription | null,
+  currentUsage: {
+    employees: number;
+    customers: number;
+    storage: number;
+  }
+): {
+  withinLimits: boolean;
+  limits: {
+    employees: { current: number; limit: number; exceeded: boolean };
+    customers: { current: number; limit: number; exceeded: boolean };
+    storage: { current: number; limit: number; exceeded: boolean };
+  };
+} => {
+  const limits = {
+    employees: { current: currentUsage.employees, limit: 1, exceeded: false },
+    customers: { current: currentUsage.customers, limit: 100, exceeded: false },
+    storage: { current: currentUsage.storage, limit: 5, exceeded: false }
+  };
+
+  if (subscription && subscription.status === 'active') {
+    // Update limits based on subscription plan
+    // This would be fetched from the plan details in a real implementation
+    limits.employees.limit = subscription.features.maxEmployees;
+    limits.customers.limit = subscription.features.maxCustomers;
+    limits.storage.limit = 10; // Would come from plan
+  }
+
+  limits.employees.exceeded = limits.employees.current > limits.employees.limit;
+  limits.customers.exceeded = limits.customers.current > limits.customers.limit;
+  limits.storage.exceeded = limits.storage.current > limits.storage.limit;
+
+  const withinLimits = !limits.employees.exceeded && !limits.customers.exceeded && !limits.storage.exceeded;
+
+  return { withinLimits, limits };
 };

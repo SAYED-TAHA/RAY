@@ -1,59 +1,86 @@
-// Simple in-memory rate limiter for development
-const requestCounts = new Map();
-const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const MAX_REQUESTS = 100; // Max requests per window
+import rateLimit from 'express-rate-limit';
+import { logRateLimitExceeded, logSuspiciousActivity } from '../utils/securityLogger.js';
 
-export const rateLimiter = (maxRequests = MAX_REQUESTS, windowMs = WINDOW_MS) => {
-  return (req, res, next) => {
-    try {
-      // Get client IP from various sources
-      const forwarded = req.headers?.['x-forwarded-for'];
-      const ip = forwarded ? forwarded.split(',')[0].trim() : 
-                  req.socket?.remoteAddress || 
-                  req.connection?.remoteAddress || 
-                  '127.0.0.1';
-      
-      const key = ip;
-      const now = Date.now();
+// General API rate limiting
+export const rateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // Limit each IP to 100 requests per window
+  message: {
+    success: false,
+    message: 'Too many requests. Please try again later.',
+    retryAfter: '15 minutes'
+  },
+  standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
+  legacyHeaders: false, // Disable the `X-RateLimit-*` headers
+  handler: (req, res) => {
+    // Log rate limit exceeded
+    logRateLimitExceeded(req.ip, req.path, {
+      userAgent: req.get('User-Agent'),
+      userId: req.user?.id
+    });
+
+    res.status(429).json({
+      success: false,
+      message: 'Too many requests. Please try again later.',
+      retryAfter: Math.round(15 * 60) // 15 minutes in seconds
+    });
+  }
+});
+
+// Stricter rate limiting for authentication endpoints
+export const authRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // Limit each IP to 5 auth requests per window
+  message: {
+    success: false,
+    message: 'Too many authentication attempts. Please try again later.',
+    retryAfter: '15 minutes'
+  },
+  skipSuccessfulRequests: true, // Don't count successful requests
+  keyGenerator: (req) => {
+    // Use IP + email for login attempts to prevent brute force on specific accounts
+    const ip = req.ip || req.connection.remoteAddress;
+    const email = req.body?.email || '';
+    const key = email ? `${ip}:${email}` : ip;
     
-    if (!requestCounts.has(key)) {
-      requestCounts.set(key, { count: 1, resetTime: now + windowMs });
-      return next();
-    }
-    
-    const requestData = requestCounts.get(key);
-    
-    if (now > requestData.resetTime) {
-      requestCounts.set(key, { count: 1, resetTime: now + windowMs });
-      return next();
-    }
-    
-    if (requestData.count >= maxRequests) {
-      return res.status(429).json({ 
-        message: 'Too many requests. Please try again later.',
-        retryAfter: Math.ceil((requestData.resetTime - now) / 1000)
+    // Log suspicious activity for multiple failed attempts
+    if (email) {
+      logSuspiciousActivity('BRUTE_FORCE_ATTEMPT', {
+        ip,
+        email,
+        userAgent: req.get('User-Agent')
       });
     }
     
-    requestData.count++;
-    next();
-    } catch (error) {
-      // If rate limiter fails, allow the request to proceed
-      console.error('Rate limiter error:', error);
-      next();
-    }
-  };
-};
-
-// Stricter rate limiting for write operations
-export const strictRateLimiter = rateLimiter(20, WINDOW_MS); // 20 requests per 15 minutes
-
-// Clean up old entries periodically
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, data] of requestCounts.entries()) {
-    if (now > data.resetTime) {
-      requestCounts.delete(key);
-    }
+    return key;
+  },
+  onLimitReached: (req) => {
+    logSuspiciousActivity('BRUTE_FORCE_DETECTED', {
+      ip: req.ip,
+      email: req.body?.email,
+      userAgent: req.get('User-Agent')
+    });
   }
-}, 60000); // Clean up every minute
+});
+
+// Rate limiting for write operations (POST, PUT, DELETE)
+export const writeRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 30, // Limit each IP to 30 write requests per window
+  message: {
+    success: false,
+    message: 'Too many write operations. Please try again later.',
+    retryAfter: '15 minutes'
+  }
+});
+
+// Rate limiting for search endpoints
+export const searchRateLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 20, // Limit each IP to 20 search requests per minute
+  message: {
+    success: false,
+    message: 'Too many search requests. Please try again later.',
+    retryAfter: '1 minute'
+  }
+});

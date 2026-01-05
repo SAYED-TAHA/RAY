@@ -61,7 +61,14 @@ export async function GET(request: NextRequest) {
 
     // Connect to database
     if (mongoose.connection.readyState !== 1) {
-      await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/ray');
+      const mongoUri = process.env.MONGODB_URI;
+      if (!mongoUri) {
+        return NextResponse.json(
+          { error: 'Database not configured. Set MONGODB_URI.' },
+          { status: 503 }
+        );
+      }
+      await mongoose.connect(mongoUri);
     }
 
     // Build filter
@@ -143,7 +150,14 @@ export async function POST(request: NextRequest) {
     
     // Connect to database
     if (mongoose.connection.readyState !== 1) {
-      await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/ray');
+      const mongoUri = process.env.MONGODB_URI;
+      if (!mongoUri) {
+        return NextResponse.json(
+          { error: 'Database not configured. Set MONGODB_URI.' },
+          { status: 503 }
+        );
+      }
+      await mongoose.connect(mongoUri);
     }
     
     const merchant = new User({

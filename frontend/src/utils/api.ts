@@ -1,6 +1,7 @@
 // API Configuration
 const isBrowser = typeof window !== 'undefined';
-const backendBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const rawBackendBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const backendBaseUrl = rawBackendBaseUrl.replace(/\/api\/?$/, '').replace(/\/$/, '');
 export const API_CONFIG = {
   BASE_URL: isBrowser ? '' : backendBaseUrl,
   TIMEOUT: 10000, // 10 seconds

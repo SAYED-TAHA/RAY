@@ -1,120 +1,107 @@
-import express from 'express';
-import Offer from '../../models/Offer.js';
-import { authenticateToken, authorize } from '../../middleware/auth.js';
-import { rateLimiter, strictRateLimiter } from '../../middleware/rateLimiter.js';
-
+const express = require('express');
 const router = express.Router();
 
+// Mock offers data
+const mockOffers = [
+  {
+    _id: '1',
+    title: 'خصم 50% على الإلكترونيات',
+    description: 'أفضل العروض على الهواتف واللابتوبات',
+    discount: 50,
+    category: 'electronics',
+    featured: true,
+    image: '/images/offers/electronics.jpg',
+    startDate: new Date(),
+    endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    createdAt: new Date()
+  },
+  {
+    _id: '2',
+    title: 'توصيل مجاني للطلبات فوق 200 جنيه',
+    description: 'استمتع بالتوصيل المجاني لكل طلباتك',
+    discount: 0,
+    category: 'all',
+    featured: true,
+    image: '/images/offers/free-shipping.jpg',
+    startDate: new Date(),
+    endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    createdAt: new Date()
+  }
+];
+
 // جلب كل العروض
-router.get('/', rateLimiter(), (req, res) => {
-  (async () => {
-    try {
-      const filter = {};
+router.get('/', async (req, res) => {
+  try {
+    const offers = mockOffers.filter(offer => {
       if (req.query.featured !== undefined) {
-        filter.featured = String(req.query.featured) === 'true';
+        return offer.featured === (String(req.query.featured) === 'true');
       }
       if (req.query.category) {
-        filter.category = req.query.category;
+        return offer.category === req.query.category || offer.category === 'all';
       }
-      const offers = await Offer.find(filter).sort({ createdAt: -1 });
-      res.json(offers);
-    } catch (error) {
-      console.error('Get offers error:', error);
-      res.status(500).json({ error: 'خطأ في جلب العروض' });
-    }
-  })();
+      return true;
+    });
+
+    res.json({
+      success: true,
+      data: offers,
+      message: 'Offers retrieved successfully'
+    });
+  } catch (error) {
+    console.error('Get offers error:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'خطأ في جلب العروض',
+      message: error.message 
+    });
+  }
 });
 
 // جلب العروض المميزة
-router.get('/featured', rateLimiter(), (req, res) => {
-  (async () => {
-    try {
-      const offers = await Offer.find({ featured: true }).sort({ createdAt: -1 }).limit(4);
-      res.json(offers);
-    } catch (error) {
-      console.error('Get featured offers error:', error);
-      res.status(500).json({ error: 'خطأ في جلب العروض' });
-    }
-  })();
+router.get('/featured', async (req, res) => {
+  try {
+    const featuredOffers = mockOffers.filter(offer => offer.featured);
+
+    res.json({
+      success: true,
+      data: featuredOffers,
+      message: 'Featured offers retrieved successfully'
+    });
+  } catch (error) {
+    console.error('Get featured offers error:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'خطأ في جلب العروض المميزة',
+      message: error.message 
+    });
+  }
 });
 
 // جلب عرض واحد
-router.get('/:id', rateLimiter(), (req, res) => {
-  (async () => {
-    try {
-      const offer = await Offer.findById(req.params.id);
-      if (!offer) {
-        return res.status(404).json({ error: 'العرض غير موجود' });
-      }
-      res.json(offer);
-    } catch (error) {
-      console.error('Get offer error:', error);
-      res.status(500).json({ error: 'خطأ في جلب العرض' });
-    }
-  })();
-});
-
-// إضافة عرض جديد (للإدمن)
-router.post('/', authenticateToken, authorize('admin'), strictRateLimiter, (req, res) => {
-  (async () => {
-    try {
-      const { title, shop, image, price, oldPrice, rating, tag, category, merchantId, featured } = req.body;
-
-      if (!title || !shop || !image || !price || rating === undefined) {
-        return res.status(400).json({ error: 'البيانات المطلوبة ناقصة' });
-      }
-
-      const offer = await Offer.create({
-        title,
-        shop,
-        image,
-        price,
-        oldPrice,
-        rating,
-        tag,
-        category,
-        merchantId,
-        featured: Boolean(featured)
+router.get('/:id', async (req, res) => {
+  try {
+    const offer = mockOffers.find(o => o._id === req.params.id);
+    
+    if (!offer) {
+      return res.status(404).json({
+        success: false,
+        error: 'العرض غير موجود'
       });
-
-      res.status(201).json(offer);
-    } catch (error) {
-      console.error('Create offer error:', error);
-      res.status(500).json({ error: 'خطأ في إضافة العرض' });
     }
-  })();
+
+    res.json({
+      success: true,
+      data: offer,
+      message: 'Offer retrieved successfully'
+    });
+  } catch (error) {
+    console.error('Get offer error:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'خطأ في جلب العرض',
+      message: error.message 
+    });
+  }
 });
 
-// تحديث عرض
-router.put('/:id', authenticateToken, authorize('admin'), strictRateLimiter, (req, res) => {
-  (async () => {
-    try {
-      const offer = await Offer.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
-      if (!offer) {
-        return res.status(404).json({ error: 'العرض غير موجود' });
-      }
-      res.json(offer);
-    } catch (error) {
-      console.error('Update offer error:', error);
-      res.status(500).json({ error: 'خطأ في تحديث العرض' });
-    }
-  })();
-});
-
-// حذف عرض
-router.delete('/:id', authenticateToken, authorize('admin'), strictRateLimiter, (req, res) => {
-  (async () => {
-    try {
-      const offer = await Offer.findByIdAndDelete(req.params.id);
-      if (!offer) {
-        return res.status(404).json({ error: 'العرض غير موجود' });
-      }
-      res.json(offer);
-    } catch (error) {
-      console.error('Delete offer error:', error);
-      res.status(500).json({ error: 'خطأ في حذف العرض' });
-    }
-  })();
-});
-
-export default router;
+module.exports = router;

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useDebounce } from './useDebounce';
 
 interface SearchFilters {
@@ -52,15 +52,31 @@ export const useAdvancedSearch = <T>(
   const [hasMore, setHasMore] = useState(true);
   const [page, setPage] = useState(1);
 
+  const filtersRef = useRef(filters);
+  const pageRef = useRef(page);
+  const loadingRef = useRef(loading);
+
+  useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
+
+  useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
+
+  useEffect(() => {
+    loadingRef.current = loading;
+  }, [loading]);
+
   const debouncedQuery = useDebounce(filters.query, debounceMs);
 
   const search = useCallback(async (isLoadMore = false) => {
-    if (loading) return;
+    if (loadingRef.current) return;
 
     setLoading(true);
     try {
-      const searchPage = isLoadMore ? page : 1;
-      const result = await searchFunction(filters, searchPage);
+      const searchPage = isLoadMore ? pageRef.current : 1;
+      const result = await searchFunction(filtersRef.current, searchPage);
       
       if (isLoadMore) {
         setResults(prev => [...prev, ...result.data]);
@@ -80,7 +96,7 @@ export const useAdvancedSearch = <T>(
     } finally {
       setLoading(false);
     }
-  }, [filters, page, loading, searchFunction]);
+  }, [searchFunction]);
 
   const loadMore = useCallback(() => {
     if (hasMore && !loading) {
@@ -113,7 +129,7 @@ export const useAdvancedSearch = <T>(
   // Trigger search when debounced query or filters change
   useEffect(() => {
     search(false);
-  }, [debouncedQuery, filters.category, filters.location, filters.rating, filters.verified, filters.sortBy, filters.sortOrder]);
+  }, [debouncedQuery, filters.category, filters.location, filters.rating, filters.verified, filters.sortBy, filters.sortOrder, search]);
 
   return {
     filters,

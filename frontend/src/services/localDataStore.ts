@@ -1,6 +1,7 @@
 import type { AnalyticsData, DashboardOverview, SalesReportData } from './analyticsService';
 import type { Product as ApiProduct } from './productsService';
 import type { Order, OrderFilters } from './ordersService';
+import type { Supplier } from './suppliersService';
 
 type DataMode = 'local' | 'api';
 
@@ -10,6 +11,7 @@ const MODE_KEY = 'ray_data_mode';
 type LocalDB = {
   products: ApiProduct[];
   orders: Order[];
+  suppliers: Supplier[];
 };
 
 const safeParse = <T>(value: string | null, fallback: T): T => {
@@ -39,12 +41,13 @@ const addDays = (d: Date, days: number) => {
 
 const getDB = (): LocalDB => {
   if (typeof window === 'undefined') {
-    return { products: [], orders: [] };
+    return { products: [], orders: [], suppliers: [] };
   }
 
-  const db = safeParse<LocalDB>(localStorage.getItem(STORAGE_KEY), { products: [], orders: [] });
+  const db = safeParse<LocalDB>(localStorage.getItem(STORAGE_KEY), { products: [], orders: [], suppliers: [] });
   if (!db.products) db.products = [];
   if (!db.orders) db.orders = [];
+  if (!db.suppliers) db.suppliers = [];
   return db;
 };
 
@@ -55,18 +58,20 @@ const setDB = (db: LocalDB) => {
 
 export const getDataMode = (): DataMode => {
   const envMode = (process.env.NEXT_PUBLIC_DATA_MODE || '').toLowerCase();
-  if (envMode === 'api' || envMode === 'local') return envMode as DataMode;
-
-  if (typeof window === 'undefined') return 'local';
-  const stored = (localStorage.getItem(MODE_KEY) || '').toLowerCase();
-  if (stored === 'api' || stored === 'local') return stored as DataMode;
-  return 'local';
+  if (envMode === 'local' || envMode === 'api') return envMode;
+  
+  const stored = localStorage?.getItem(MODE_KEY);
+  if (stored === 'local' || stored === 'api') return stored;
+  
+  return 'local'; // Default to local mode
 };
 
 export const setDataMode = (mode: DataMode) => {
   if (typeof window === 'undefined') return;
   localStorage.setItem(MODE_KEY, mode);
 };
+
+export { getDB, setDB };
 
 const ensureId = () => {
   return `${Date.now()}_${Math.random().toString(16).slice(2)}`;
@@ -548,3 +553,95 @@ export const localComputeAnalytics = async (period: string = 'month', startDate?
     statusDistribution: []
   };
 };
+
+// Initialize sample suppliers data
+const initializeSuppliers = () => {
+  const db = getDB();
+  if (db.suppliers.length === 0) {
+    const sampleSuppliers: Supplier[] = [
+      {
+        id: '1',
+        name: 'شركة الأمل للإلكترونيات',
+        category: 'electronics',
+        rating: 4.5,
+        location: 'القاهرة',
+        phone: '01234567890',
+        email: 'info@amal-electronics.com',
+        description: 'متخصصون في توريد الإلكترونيات والأجهزة المنزلية',
+        products: ['تلفزيونات', 'ثلاجات', 'غسالات'],
+        delivery: 'توصيل خلال 24-48 ساعة',
+        verified: true,
+        createdAt: nowIso(),
+        updatedAt: nowIso()
+      },
+      {
+        id: '2',
+        name: 'مطعم الزهور للأغذية',
+        category: 'food',
+        rating: 4.2,
+        location: 'الإسكندرية',
+        phone: '01123456789',
+        email: 'contact@zahour-food.com',
+        description: 'توريد المواد الغذائية الطازجة والمعلبات',
+        products: ['خضروات', 'فواكه', 'معلبات'],
+        delivery: 'توصيل يومي',
+        verified: true,
+        createdAt: nowIso(),
+        updatedAt: nowIso()
+      },
+      {
+        id: '3',
+        name: 'محلات الرشيد للملابس',
+        category: 'clothing',
+        rating: 4.0,
+        location: 'الجيزة',
+        phone: '01098765432',
+        email: 'sales@alrashid-clothing.com',
+        description: 'توريد الملابس الرجالية والنسائية والأطفال',
+        products: ['ملابس رجالية', 'ملابس نسائية', 'ملابس أطفال'],
+        delivery: 'توصيل خلال 3-5 أيام',
+        verified: false,
+        createdAt: nowIso(),
+        updatedAt: nowIso()
+      },
+      {
+        id: '4',
+        name: 'شركة النجار للأثاث',
+        category: 'furniture',
+        rating: 4.7,
+        location: 'الدقهلية',
+        phone: '01567891234',
+        email: 'info@alnagar-furniture.com',
+        description: 'تصنيع وتوريد جميع أنواع الأثاث المنزلي والمكتبي',
+        products: ['كنب', 'طاولات', 'كراسي', 'خزائن'],
+        delivery: 'توصيل وتركيب',
+        verified: true,
+        createdAt: nowIso(),
+        updatedAt: nowIso()
+      },
+      {
+        id: '5',
+        name: 'شركة البناء للمواد الإنشائية',
+        category: 'construction',
+        rating: 4.3,
+        location: 'القاهرة',
+        phone: '01234567891',
+        email: 'sales@albena-materials.com',
+        description: 'توريد مواد البناء والأسمنت والطوب',
+        products: ['أسمنت', 'طوب', 'حديد', 'رمل'],
+        delivery: 'توصيل للمواقع',
+        verified: true,
+        createdAt: nowIso(),
+        updatedAt: nowIso()
+      }
+    ];
+    
+    db.suppliers = sampleSuppliers;
+    setDB(db);
+  }
+};
+
+// Initialize suppliers on first import
+if (typeof window !== 'undefined') {
+  initializeSuppliers();
+}

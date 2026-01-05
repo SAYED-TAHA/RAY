@@ -63,7 +63,7 @@ const StorefrontBuilder: React.FC = () => {
   const [newLink, setNewLink] = useState({ label: '', url: '' });
   const [qrColor, setQrColor] = useState('#000000');
 
-  const storeLink = `https://ray.app/store/${config.name.replace(/\s+/g, '-').toLowerCase()}`;
+  const storeLink = `https://app.app/store/${config.name.replace(/\s+/g, '-').toLowerCase()}`;
 
   const handleSave = () => {
     setSaveSuccess(true);

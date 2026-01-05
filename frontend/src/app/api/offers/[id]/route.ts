@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 
+const normalizeBaseUrl = (url: string) => url.replace(/\/api\/?$/, '').replace(/\/$/, '');
+
 const getBackendBaseUrl = () => {
-  return process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || 'http://localhost:5000';
+  return normalizeBaseUrl(process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || 'http://localhost:5000');
 };
 
 type Params = {

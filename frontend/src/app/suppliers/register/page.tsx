@@ -178,6 +178,7 @@ export default function SupplierRegisterPage() {
         products,
         delivery: formData.delivery,
         verified: false,
+        userId: user?.id || 'temp-user-id', // Will be set by backend from authenticated user
       });
 
       if (!response.success) {
@@ -185,8 +186,9 @@ export default function SupplierRegisterPage() {
         return;
       }
 
-      const createdId = response?.data?.id;
-      router.push(createdId ? `/suppliers?created=${encodeURIComponent(createdId)}` : '/suppliers');
+      // Show success message and redirect
+      alert('تم إرسال طلب التسجيل بنجاح! سيتم مراجعة طلبك من قبل الإدارة والرد عليك قريباً.');
+      router.push('/suppliers');
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'فشل تسجيل المورد');
     } finally {

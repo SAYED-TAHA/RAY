@@ -1,9 +1,8 @@
-import { getDataMode } from './localDataStore';
 import { API_CONFIG } from '@/utils/api';
 import { getAuthHeaders } from '@/utils/authToken';
 
 export interface Supplier {
-  id: string;
+  _id: string;
   name: string;
   category: string;
   rating: number;
@@ -14,6 +13,13 @@ export interface Supplier {
   products: string[];
   delivery: string;
   verified: boolean;
+  verifiedAt?: string;
+  verifiedBy?: string;
+  rejected?: boolean;
+  rejectedAt?: string;
+  rejectedBy?: string;
+  rejectionReason?: string;
+  userId: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -30,14 +36,12 @@ export interface SupplierResponse {
   message?: string;
 }
 
-const isLocalMode = () => getDataMode() === 'local';
-
 const suppliersBaseUrl = () => `${API_CONFIG.BASE_URL}/api/suppliers`;
 
 const normalizeSupplier = (raw: any): Supplier => {
-  const id = String(raw?.id ?? raw?._id ?? '');
+  const id = String(raw?._id ?? raw?.id ?? '');
   return {
-    id,
+    _id: id,
     name: String(raw?.name ?? ''),
     category: String(raw?.category ?? ''),
     rating: Number(raw?.rating ?? 0),
@@ -48,19 +52,41 @@ const normalizeSupplier = (raw: any): Supplier => {
     products: Array.isArray(raw?.products) ? raw.products.map((p: any) => String(p)) : [],
     delivery: String(raw?.delivery ?? ''),
     verified: Boolean(raw?.verified),
+    verifiedAt: raw?.verifiedAt,
+    verifiedBy: raw?.verifiedBy,
+    rejected: Boolean(raw?.rejected),
+    rejectedAt: raw?.rejectedAt,
+    rejectedBy: raw?.rejectedBy,
+    rejectionReason: raw?.rejectionReason,
+    userId: String(raw?.userId ?? ''),
     createdAt: raw?.createdAt,
     updatedAt: raw?.updatedAt,
   };
 };
 
 class SuppliersService {
-  async getSuppliers(): Promise<SuppliersResponse> {
+  async getSuppliers(filters?: {
+    page?: number;
+    limit?: number;
+    category?: string;
+    location?: string;
+    verified?: boolean;
+    search?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+  }): Promise<SuppliersResponse> {
     try {
-      if (isLocalMode()) {
-        return this.getLocalSuppliers();
-      }
+      const params = new URLSearchParams();
+      if (filters?.page) params.append('page', filters.page.toString());
+      if (filters?.limit) params.append('limit', filters.limit.toString());
+      if (filters?.category) params.append('category', filters.category);
+      if (filters?.location) params.append('location', filters.location);
+      if (filters?.verified !== undefined) params.append('verified', filters.verified.toString());
+      if (filters?.search) params.append('search', filters.search);
+      if (filters?.sortBy) params.append('sortBy', filters.sortBy);
+      if (filters?.sortOrder) params.append('sortOrder', filters.sortOrder);
 
-      const response = await fetch(suppliersBaseUrl(), {
+      const response = await fetch(`${suppliersBaseUrl()}?${params}`, {
         method: 'GET',
         headers: getAuthHeaders(),
       });
@@ -94,10 +120,6 @@ class SuppliersService {
 
   async getSupplierById(id: string): Promise<SupplierResponse> {
     try {
-      if (isLocalMode()) {
-        return this.getLocalSupplierById(id);
-      }
-
       const response = await fetch(`${suppliersBaseUrl()}/${id}`, {
         method: 'GET',
         headers: getAuthHeaders(),
@@ -130,12 +152,8 @@ class SuppliersService {
     }
   }
 
-  async createSupplier(supplier: Omit<Supplier, 'id' | 'createdAt' | 'updatedAt'>): Promise<SupplierResponse> {
+  async createSupplier(supplier: Omit<Supplier, '_id' | 'createdAt' | 'updatedAt' | 'verifiedAt' | 'verifiedBy' | 'rejectedAt' | 'rejectedBy'>): Promise<SupplierResponse> {
     try {
-      if (isLocalMode()) {
-        return this.createLocalSupplier(supplier);
-      }
-
       const response = await fetch(suppliersBaseUrl(), {
         method: 'POST',
         headers: getAuthHeaders(),
@@ -171,10 +189,6 @@ class SuppliersService {
 
   async updateSupplier(id: string, supplier: Partial<Supplier>): Promise<SupplierResponse> {
     try {
-      if (isLocalMode()) {
-        return this.updateLocalSupplier(id, supplier);
-      }
-
       const response = await fetch(`${suppliersBaseUrl()}/${id}`, {
         method: 'PUT',
         headers: getAuthHeaders(),
@@ -208,12 +222,77 @@ class SuppliersService {
     }
   }
 
-  async deleteSupplier(id: string): Promise<{ success: boolean; message?: string }> {
+  async approveSupplier(id: string): Promise<SupplierResponse> {
     try {
-      if (isLocalMode()) {
-        return this.deleteLocalSupplier(id);
+      const response = await fetch(`${suppliersBaseUrl()}/${id}/approve`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({} as any));
+        return {
+          success: false,
+          data: {} as Supplier,
+          message: err?.message || `HTTP ${response.status}: ${response.statusText}`,
+        };
       }
 
+      const json = await response.json();
+      if (json?.success && json?.data) {
+        return {
+          ...json,
+          data: normalizeSupplier(json.data),
+        };
+      }
+      return json;
+    } catch (error) {
+      console.error('Error approving supplier:', error);
+      return {
+        success: false,
+        data: {} as Supplier,
+        message: error instanceof Error ? error.message : 'Failed to approve supplier',
+      };
+    }
+  }
+
+  async rejectSupplier(id: string, reason?: string): Promise<SupplierResponse> {
+    try {
+      const response = await fetch(`${suppliersBaseUrl()}/${id}/reject`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ reason }),
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({} as any));
+        return {
+          success: false,
+          data: {} as Supplier,
+          message: err?.message || `HTTP ${response.status}: ${response.statusText}`,
+        };
+      }
+
+      const json = await response.json();
+      if (json?.success && json?.data) {
+        return {
+          ...json,
+          data: normalizeSupplier(json.data),
+        };
+      }
+      return json;
+    } catch (error) {
+      console.error('Error rejecting supplier:', error);
+      return {
+        success: false,
+        data: {} as Supplier,
+        message: error instanceof Error ? error.message : 'Failed to reject supplier',
+      };
+    }
+  }
+
+  async deleteSupplier(id: string): Promise<{ success: boolean; message?: string }> {
+    try {
       const response = await fetch(`${suppliersBaseUrl()}/${id}`, {
         method: 'DELETE',
         headers: getAuthHeaders(),
@@ -237,90 +316,29 @@ class SuppliersService {
     }
   }
 
-  // Local data methods
-  private getLocalSuppliers(): SuppliersResponse {
-    const localData = localStorage.getItem('ray_local_suppliers_v1');
-    const suppliers: Supplier[] = localData ? JSON.parse(localData) : [];
-    
-    return {
-      success: true,
-      data: suppliers,
-    };
-  }
+  async getSupplierStats(): Promise<{ success: boolean; data?: { total: number; pending: number; approved: number; rejected: number }; message?: string }> {
+    try {
+      const response = await fetch(`${suppliersBaseUrl()}/stats/admin`, {
+        method: 'GET',
+        headers: getAuthHeaders(),
+      });
 
-  private getLocalSupplierById(id: string): SupplierResponse {
-    const { data: suppliers } = this.getLocalSuppliers();
-    const supplier = suppliers.find(s => s.id === id);
-    
-    if (!supplier) {
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({} as any));
+        return {
+          success: false,
+          message: err?.message || `HTTP ${response.status}: ${response.statusText}`,
+        };
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error fetching supplier stats:', error);
       return {
         success: false,
-        data: {} as Supplier,
-        message: 'Supplier not found',
+        message: error instanceof Error ? error.message : 'Failed to fetch supplier stats',
       };
     }
-
-    return {
-      success: true,
-      data: supplier,
-    };
-  }
-
-  private createLocalSupplier(supplier: Omit<Supplier, 'id' | 'createdAt' | 'updatedAt'>): SupplierResponse {
-    const { data: suppliers } = this.getLocalSuppliers();
-    const newSupplier: Supplier = {
-      ...supplier,
-      id: Date.now().toString(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    const updatedSuppliers = [...suppliers, newSupplier];
-    localStorage.setItem('ray_local_suppliers_v1', JSON.stringify(updatedSuppliers));
-
-    return {
-      success: true,
-      data: newSupplier,
-    };
-  }
-
-  private updateLocalSupplier(id: string, updates: Partial<Supplier>): SupplierResponse {
-    const { data: suppliers } = this.getLocalSuppliers();
-    const index = suppliers.findIndex(s => s.id === id);
-    
-    if (index === -1) {
-      return {
-        success: false,
-        data: {} as Supplier,
-        message: 'Supplier not found',
-      };
-    }
-
-    const updatedSupplier = {
-      ...suppliers[index],
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    };
-
-    suppliers[index] = updatedSupplier;
-    localStorage.setItem('ray_local_suppliers_v1', JSON.stringify(suppliers));
-
-    return {
-      success: true,
-      data: updatedSupplier,
-    };
-  }
-
-  private deleteLocalSupplier(id: string): { success: boolean; message?: string } {
-    const { data: suppliers } = this.getLocalSuppliers();
-    const filteredSuppliers = suppliers.filter(s => s.id !== id);
-    
-    localStorage.setItem('ray_local_suppliers_v1', JSON.stringify(filteredSuppliers));
-
-    return {
-      success: true,
-      message: 'Supplier deleted successfully',
-    };
   }
 }
 

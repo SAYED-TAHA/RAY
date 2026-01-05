@@ -642,7 +642,7 @@ const SystemsHubWorldwide: React.FC<SystemsHubWorldwideProps> = ({ onSystemSelec
                 </div>
                 <div className="flex items-center gap-2">
                   <Mail className="w-4 h-4" />
-                  <span>worldwide@ray.app</span>
+                  <span>worldwide@app.app</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <MapPin className="w-4 h-4" />

@@ -20,9 +20,9 @@ export const ProtectedActivity: React.FC<ProtectedActivityProps> = ({
   fallback
 }) => {
   const { userSubscription, currentPlan } = useSubscription();
-  const accessCheck = checkActivityAccess(userSubscription, activityType);
+  const hasAccess = checkActivityAccess(userSubscription, activityType);
 
-  if (!accessCheck.hasAccess) {
+  if (!hasAccess) {
     return (
       fallback || (
         <div className="flex flex-col items-center justify-center h-full bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-8">
@@ -36,7 +36,7 @@ export const ProtectedActivity: React.FC<ProtectedActivityProps> = ({
               هذا النشاط غير متاح
             </h3>
             <p className="text-gray-600 mb-6">
-              {accessCheck.reason || 'لا توجد صلاحيات كافية للوصول إلى هذا النشاط'}
+              لا توجد صلاحيات كافية للوصول إلى هذا النشاط
             </p>
             <div className="bg-white rounded-xl p-4 mb-6 border border-gray-200">
               <p className="text-sm text-gray-700 mb-2">

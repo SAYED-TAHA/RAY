@@ -11,25 +11,25 @@ import { suppliersService, Supplier } from '@/services/suppliersService';
 import { useAdvancedSearch } from '@/hooks/useAdvancedSearch';
 import { searchCache, SimpleCache } from '@/utils/cache';
 
+// Static categories (could be moved to API)
 const categories = [
   { id: 'all', name: 'جميع الفئات' },
   { id: 'electronics', name: 'إلكترونيات' },
   { id: 'food', name: 'مواد غذائية' },
   { id: 'clothing', name: 'ملابس' },
-  { id: 'medical', name: 'مستلزمات طبية' },
-  { id: 'construction', name: 'مواد بناء' },
   { id: 'furniture', name: 'أثاث' },
-  { id: 'cosmetics', name: 'مستحضرات تجميل' },
-  { id: 'cleaning', name: 'مواد تنظيف' },
+  { id: 'construction', name: 'مواد بناء' },
+  { id: 'medical', name: 'مستلزمات طبية' },
   { id: 'other', name: 'أخرى' }
 ];
 
 const sortOptions = [
-  { id: 'relevance', name: 'الصلة' },
-  { id: 'rating', name: 'التقييم' },
-  { id: 'newest', name: 'الأحدث' },
-  { id: 'name', name: 'الاسم' }
+  { id: 'relevance', name: 'الصلة', icon: ArrowUpDown },
+  { id: 'rating', name: 'التقييم', icon: Star },
+  { id: 'name', name: 'الاسم', icon: Users },
+  { id: 'newest', name: 'الأحدث', icon: Clock }
 ];
+
 
 export default function SuppliersPage() {
   const router = useRouter();
@@ -37,7 +37,6 @@ export default function SuppliersPage() {
   const createdId = searchParams.get('created');
   const [showAdvancedFilters, setShowAdvancedFilters] = React.useState(false);
 
-  // Advanced search with caching
   const {
     filters,
     results: suppliers,
@@ -115,8 +114,14 @@ export default function SuppliersPage() {
     debounceMs: 300
   });
 
+  const searchTerm = filters.query;
+  const setSearchTerm = React.useCallback(
+    (value: string) => updateFilter('query', value),
+    [updateFilter]
+  );
+
   const handleContactSupplier = (supplier: Supplier) => {
-    router.push(`/suppliers/${supplier.id}`);
+    router.push(`/suppliers/${supplier._id}`);
   };
 
   const handleSortChange = (sortBy: string) => {
@@ -139,121 +144,125 @@ export default function SuppliersPage() {
                 ← العودة
               </button>
               <div className="flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-blue-600" />
-                <h1 className="text-xl font-bold text-gray-900">الموردون</h1>
+                <Users className="w-6 h-6 text-blue-600" />
+                <h1 className="text-xl font-bold text-gray-900">الموردين</h1>
               </div>
             </div>
-            <div className="text-sm text-gray-500">
-              {total > 0 && `${total} مورد`}
-            </div>
+            <button
+              onClick={() => router.push('/suppliers/register')}
+              className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-blue-700 transition"
+            >
+              سجل كمورد
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Success Banner */}
-      {createdId && (
-        <div className="bg-green-50 border-b border-green-200 px-4 py-3">
-          <div className="max-w-7xl mx-auto flex items-center gap-3">
-            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-            <p className="text-green-800 font-medium">تم إضافة المورد بنجاح!</p>
-          </div>
-        </div>
-      )}
-
-      {/* Search Section */}
-      <section className="bg-white border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="text-center mb-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">ابحث عن الموردين</h2>
-            <p className="text-gray-600">اكتشف أفضل الموردين لمنتجاتك</p>
-          </div>
-          
-          {/* Search Bar */}
-          <div className="max-w-2xl mx-auto mb-6">
-            <div className="relative">
-              <Search className="absolute right-3 top-3 w-5 h-5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="ابحث عن مورد أو منتج..."
-                value={filters.query}
-                onChange={(e) => updateFilter('query', e.target.value)}
-                className="w-full pr-10 pl-4 py-3 rounded-lg text-gray-900 placeholder-gray-500 border border-gray-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              />
+      {/* Hero Section */}
+      <section className="bg-gradient-to-r from-blue-600 to-blue-800 text-white py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <h2 className="text-3xl font-bold mb-4">منصة الموردين الموثوقين</h2>
+            <p className="text-blue-100 text-lg mb-8">
+              تواصل مع أفضل الموردين في مصر. أكثر من 500 مورد موثوق في مختلف المجالات
+            </p>
+            
+            {/* Search Bar */}
+            <div className="max-w-2xl mx-auto">
+              <div className="relative">
+                <Search className="absolute right-3 top-3 w-5 h-5 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="ابحث عن مورد أو منتج..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pr-10 pl-4 py-3 rounded-lg text-gray-900 placeholder-gray-500"
+                />
+              </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* Quick Filters */}
-          <div className="flex flex-wrap gap-3 justify-center mb-4">
-            <select
-              value={filters.category}
-              onChange={(e) => updateFilter('category', e.target.value)}
-              className="px-4 py-2 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-            >
+      {/* Filters Section */}
+      <section className="bg-white border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4 overflow-x-auto">
+              <Filter className="w-5 h-5 text-gray-600" />
               {categories.map(category => (
-                <option key={category.id} value={category.id}>{category.name}</option>
+                <button
+                  key={category.id}
+                  onClick={() => updateFilter('category', category.id)}
+                  className={`px-4 py-2 rounded-lg font-bold transition whitespace-nowrap ${
+                    filters.category === category.id
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {category.name}
+                </button>
               ))}
-            </select>
-
-            <button
-              onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 hover:border-gray-400 transition"
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-              <span>فلاتر متقدمة</span>
-            </button>
-
-            <select
-              value={`${filters.sortBy}-${filters.sortOrder}`}
-              onChange={(e) => {
-                const [sortBy] = e.target.value.split('-');
-                handleSortChange(sortBy);
-              }}
-              className="px-4 py-2 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-            >
-              {sortOptions.map(option => (
-                <option key={option.id} value={`${option.id}-${filters.sortOrder}`}>
-                  {option.name} {filters.sortOrder === 'desc' ? '↓' : '↑'}
-                </option>
-              ))}
-            </select>
-
-            <button
-              onClick={resetFilters}
-              className="px-4 py-2 rounded-lg border border-gray-300 hover:border-gray-400 transition"
-            >
-              إعادة تعيين
-            </button>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                فلاتر متقدمة
+              </button>
+              
+              <div className="flex items-center gap-1">
+                {sortOptions.map(option => (
+                  <button
+                    key={option.id}
+                    onClick={() => handleSortChange(option.id)}
+                    className={`p-2 rounded transition ${
+                      filters.sortBy === option.id
+                        ? 'bg-blue-100 text-blue-600'
+                        : 'text-gray-600 hover:bg-gray-100'
+                    }`}
+                    title={option.name}
+                  >
+                    <option.icon className="w-4 h-4" />
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Advanced Filters */}
           {showAdvancedFilters && (
-            <div className="bg-gray-50 rounded-lg p-4 mb-4">
+            <div className="mt-4 p-4 bg-gray-50 rounded-lg">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">الموقع</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">الموقع</label>
                   <input
                     type="text"
-                    placeholder="المدينة أو المنطقة"
+                    placeholder="المدينة أو المنطقة..."
                     value={filters.location}
                     onChange={(e) => updateFilter('location', e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
-
+                
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">أقل تقييم</label>
-                  <select
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    الحد الأدنى للتقييم ({filters.rating})
+                  </label>
+                  <input
+                    type="range"
+                    min="0"
+                    max="5"
+                    step="0.5"
                     value={filters.rating}
-                    onChange={(e) => updateFilter('rating', Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                  >
-                    <option value={0}>الكل</option>
-                    <option value={3}>3 نجوم فأكثر</option>
-                    <option value={4}>4 نجوم فأكثر</option>
-                    <option value={5}>5 نجوم فقط</option>
-                  </select>
+                    onChange={(e) => updateFilter('rating', parseFloat(e.target.value))}
+                    className="w-full"
+                  />
                 </div>
-
+                
                 <div className="flex items-center">
                   <input
                     type="checkbox"
@@ -263,18 +272,36 @@ export default function SuppliersPage() {
                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                   />
                   <label htmlFor="verified" className="mr-2 text-sm font-medium text-gray-700">
-                    الموردون الموثقون فقط
+                    الموردين الموثوقين فقط
                   </label>
                 </div>
               </div>
+              
+              <div className="mt-4 flex justify-end">
+                <button
+                  onClick={resetFilters}
+                  className="px-4 py-2 text-gray-600 hover:text-gray-900 transition"
+                >
+                  إعادة تعيين الفلاتر
+                </button>
+              </div>
             </div>
           )}
+        </div>
+      </section>
 
-          {/* Results Summary */}
-          <div className="text-center text-sm text-gray-600">
-            {loading ? 'جاري البحث...' : 
-             total > 0 ? `تم العثور على ${total} مورد` : 
-             'لم يتم العثور على موردين'}
+      {/* Results Summary */}
+      <section className="bg-gray-50 border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-gray-600">
+              {loading ? 'جاري البحث...' : `تم العثور على ${total} مورد`}
+            </p>
+            {total > 0 && (
+              <p className="text-sm text-gray-600">
+                ترتيب حسب: {sortOptions.find(o => o.id === filters.sortBy)?.name}
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -287,99 +314,126 @@ export default function SuppliersPage() {
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
               <p className="text-gray-600">جاري تحميل الموردين...</p>
             </div>
-          ) : suppliers.length === 0 ? (
-            <div className="text-center py-12">
-              <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">لا يوجد موردين</h3>
-              <p className="text-gray-600 mb-4">لم يتم العثور على موردين يطابقون معايير البحث</p>
-              <button
-                onClick={resetFilters}
-                className="bg-blue-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-blue-700 transition"
-              >
-                إعادة تعيين الفلاتر
-              </button>
-            </div>
           ) : (
             <>
+              {createdId && (
+                <div className="mb-6 bg-green-50 border border-green-200 rounded-lg p-4">
+                  <p className="text-green-900 font-bold">تم تسجيل المورد بنجاح</p>
+                  <p className="text-green-800 text-sm mt-1">ستجد المورد الجديد مميز باللون الأخضر داخل القائمة.</p>
+                </div>
+              )}
+              
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {suppliers.map((supplier) => (
+                {suppliers.map(supplier => (
                   <div
-                    key={supplier.id}
-                    className={`bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-lg transition-all duration-200 ${
-                      createdId === supplier.id ? 'ring-2 ring-green-500 ring-opacity-50' : ''
+                    key={supplier._id}
+                    className={`bg-white rounded-xl shadow-lg hover:shadow-xl transition p-6 ${
+                      createdId && supplier._id === createdId ? 'ring-2 ring-green-400 shadow-green-100' : ''
                     }`}
                   >
-                    <div className="p-6">
-                      <div className="flex items-start justify-between mb-4">
-                        <div className="flex-1">
-                          <h3 className="text-lg font-bold text-gray-900 mb-1">{supplier.name}</h3>
-                          <div className="flex items-center gap-2 text-sm text-gray-600">
-                            <MapPin className="w-4 h-4" />
-                            <span>{supplier.location}</span>
-                          </div>
+                    {/* Header */}
+                    <div className="flex justify-between items-start mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                          <Building2 className="w-6 h-6 text-blue-600" />
                         </div>
-                        <div className="flex items-center gap-1">
-                          <Star className="w-4 h-4 text-yellow-400 fill-current" />
-                          <span className="text-sm font-medium">{supplier.rating}</span>
+                        <div>
+                          <h3 className="font-bold text-gray-900">{supplier.name}</h3>
+                          {supplier.verified && (
+                            <span className="inline-flex items-center gap-1 text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">
+                              <Star className="w-3 h-3" />
+                              موثوق
+                            </span>
+                          )}
                         </div>
                       </div>
+                      <div className="text-left">
+                        <div className="flex items-center gap-1">
+                          <Star className="w-4 h-4 text-yellow-500" />
+                          <span className="font-bold text-gray-900">{supplier.rating}</span>
+                        </div>
+                      </div>
+                    </div>
 
-                      <p className="text-gray-600 text-sm mb-4 line-clamp-2">{supplier.description}</p>
+                    {/* Description */}
+                    <p className="text-gray-600 text-sm mb-4">{supplier.description}</p>
 
-                      <div className="flex flex-wrap gap-2 mb-4">
-                        {supplier.products?.slice(0, 3).map((product: string, index: number) => (
-                          <span
-                            key={index}
-                            className="px-2 py-1 bg-blue-50 text-blue-700 text-xs rounded-full"
-                          >
+                    {/* Products */}
+                    <div className="mb-4">
+                      <p className="text-sm font-bold text-gray-700 mb-2">المنتجات:</p>
+                      <div className="flex flex-wrap gap-1">
+                        {supplier.products.map((product, index) => (
+                          <span key={index} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
                             {product}
                           </span>
                         ))}
-                        {supplier.products && supplier.products.length > 3 && (
-                          <span className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-full">
-                            +{supplier.products.length - 3}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                        <div className="flex items-center gap-3 text-sm text-gray-600">
-                          <div className="flex items-center gap-1">
-                            <Phone className="w-4 h-4" />
-                            <span>{supplier.phone}</span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Mail className="w-4 h-4" />
-                            <span>{supplier.email}</span>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => handleContactSupplier(supplier)}
-                          className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition"
-                        >
-                          <span>تواصل</span>
-                          <ChevronRight className="w-4 h-4" />
-                        </button>
                       </div>
                     </div>
+
+                    {/* Info */}
+                    <div className="space-y-2 text-sm text-gray-600 mb-4">
+                      <div className="flex items-center gap-2">
+                        <MapPin className="w-4 h-4" />
+                        <span>{supplier.location}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Truck className="w-4 h-4" />
+                        <span>توصيل خلال {supplier.delivery}</span>
+                      </div>
+                    </div>
+
+                    {/* Contact Button */}
+                    <button
+                      onClick={() => handleContactSupplier(supplier)}
+                      className="w-full bg-blue-600 text-white py-2 rounded-lg font-bold hover:bg-blue-700 transition flex items-center justify-center gap-2"
+                    >
+                      تواصل مع المورد
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
                   </div>
                 ))}
               </div>
 
               {/* Load More Button */}
               {hasMore && (
-                <div className="text-center mt-8">
+                <div className="mt-8 text-center">
                   <button
                     onClick={loadMore}
                     disabled={loading}
-                    className="bg-blue-600 text-white px-8 py-3 rounded-lg font-medium hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="bg-blue-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading ? 'جاري التحميل...' : 'تحميل المزيد'}
                   </button>
                 </div>
               )}
+
+              {suppliers.length === 0 && !loading && (
+                <div className="text-center py-12">
+                  <Users className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                  <h3 className="text-xl font-bold text-gray-900 mb-2">لم يتم العثور على موردين</h3>
+                  <p className="text-gray-600">حاول تغيير معايير البحث أو الفئة</p>
+                </div>
+              )}
             </>
           )}
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="bg-blue-50 py-12">
+        <div className="max-w-4xl mx-auto text-center px-4">
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">
+            هل أنت مورد؟ انضم لمنصتنا
+          </h2>
+          <p className="text-gray-600 mb-6">
+            انضم إلى أكثر من 500 مورد ووصل إلى آلاف التجار في جميع أنحاء مصر
+          </p>
+          <button
+            onClick={() => router.push('/suppliers/register')}
+            className="bg-blue-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-700 transition"
+          >
+            سجل كمورد الآن
+          </button>
         </div>
       </section>
     </div>
