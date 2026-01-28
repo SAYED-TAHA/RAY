@@ -6,6 +6,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: ray-frontend
+
     ports:
       - "3000:3000"
     depends_on:
@@ -13,13 +14,11 @@ services:
     environment:
       - NEXT_PUBLIC_API_URL=http://backend:5000
       - NODE_ENV=production
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-      - /app/.next
+
     restart: unless-stopped
     networks:
       - ray-network
+
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000"]
       interval: 30s
@@ -41,9 +40,8 @@ services:
     depends_on:
       - mongodb
     volumes:
-      - ./backend:/app
-      - /app/node_modules
       - ./backend/uploads:/app/uploads
+
     restart: unless-stopped
     networks:
       - ray-network

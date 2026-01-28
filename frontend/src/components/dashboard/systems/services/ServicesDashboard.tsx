@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState } from 'react';
 import { 
   LayoutDashboard, Wrench, Calendar, Users, Settings, FileText, 
@@ -6,12 +8,9 @@ import {
 import { BusinessType, dashboardConfigs, colorClasses } from '../../shared/config';
 import Header from '../../shared/layout/Header';
 import MobileSidebar from '../../shared/layout/MobileSidebar';
-import ServiceRequestsView from './ServiceRequestsView';
-import ServicesOverview from './ServicesOverview';
 import CarWashOverview from '../carwash/CarWashOverview';
-import JobOrderManager from './JobOrderManager';
-import TechnicianTeam from './TechnicianTeam';
 import UniversalDataView from '../../shared/views/UniversalDataView';
+import Overview from '../../shared/views/Overview';
 // import InvoiceBuilder from '../../shared/finance/InvoiceBuilder';
 import SettingsView from '../../shared/views/SettingsView';
 import NotificationsView from '../../shared/views/NotificationsView';
@@ -86,21 +85,21 @@ const ServicesDashboard: React.FC<Props> = ({ onLogout, onSwitchType, type = 'se
   const renderContent = () => {
     switch (activeTab) {
       case 'jobs':
-        return <JobOrderManager />;
+        return <UniversalDataView type="orders" theme={theme} />;
       case 'requests':
-        return <ServiceRequestsView />;
+        return <UniversalDataView type="orders" theme={theme} />;
       case 'schedule':
         return <CalendarView type={type} theme={theme} />;
       case 'technicians':
       case 'fleet':
-        return <TechnicianTeam />;
+        return <UniversalDataView type="users" theme={theme} />;
       case 'spare_parts':
       case 'inventory':
-        return <UniversalDataView type="spare_parts" theme={theme} />;
+        return <UniversalDataView type="products" theme={theme} />;
       case 'customers':
         return <UniversalDataView type="customers" theme={theme} />;
       case 'invoices':
-        return <div className="p-6 text-center text-gray-600">الفواتير</div>;
+        return <UniversalDataView type="orders" theme={theme} />;
       case 'settings':
         return <SettingsView />;
       case 'notifications':
@@ -109,7 +108,16 @@ const ServicesDashboard: React.FC<Props> = ({ onLogout, onSwitchType, type = 'se
         return <ProfileView />;
       case 'overview':
       default:
-        return isCarWash ? <CarWashOverview setActiveTab={setActiveTab} /> : <ServicesOverview />;
+        return isCarWash ? (
+          <CarWashOverview setActiveTab={setActiveTab} />
+        ) : (
+          <Overview
+            config={config}
+            currentBusinessType={type}
+            theme={theme}
+            onNavigate={setActiveTab}
+          />
+        );
     }
   };
 

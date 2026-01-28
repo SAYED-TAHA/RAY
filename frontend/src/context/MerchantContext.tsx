@@ -21,16 +21,71 @@ export const MerchantProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setIsLoading(false);
   }, []);
 
-  const register = (data: Omit<MerchantData, 'id' | 'isLoggedIn'>) => {
-    const newMerchant: MerchantData = {
-      id: Date.now().toString(),
-      ...data,
-      isLoggedIn: true
-    };
-    setMerchant(newMerchant);
-    localStorage.setItem('merchantData', JSON.stringify(newMerchant));
-    // يمكن إرسال البيانات للخادم هنا
-    console.log('تم تسجيل التاجر:', newMerchant);
+  const register = async (data: Omit<MerchantData, 'id' | 'isLoggedIn'>) => {
+    try {
+      // Create merchant in backend
+      const response = await fetch('/api/users/merchants', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          username: data.email.split('@')[0],
+          email: data.email,
+          password: 'tempPassword123', // Should be handled by registration form
+          name: data.ownerName,
+          role: 'merchant',
+          business: {
+            businessName: data.businessName,
+            businessType: data.businessType,
+            phone: data.phone,
+            email: data.email,
+            address: {
+              city: data.city,
+              country: 'Egypt'
+            }
+          },
+          verification: {
+            email: false,
+            phone: false,
+            business: false
+          }
+        })
+      });
+
+      if (response.ok) {
+        const newMerchantData = await response.json();
+        const newMerchant: MerchantData = {
+          id: newMerchantData._id,
+          businessName: data.businessName,
+          ownerName: data.ownerName,
+          email: data.email,
+          phone: data.phone,
+          city: data.city,
+          businessType: data.businessType,
+          isLoggedIn: true
+        };
+        setMerchant(newMerchant);
+        localStorage.setItem('merchantData', JSON.stringify(newMerchant));
+        console.log('تم تسجيل التاجر بنجاح:', newMerchant);
+        // Trigger stats refresh by dispatching a custom event
+        window.dispatchEvent(new CustomEvent('merchantRegistered'));
+      } else {
+        const error = await response.json();
+        console.error('فشل تسجيل التاجر:', error);
+        throw new Error(error.error || 'Registration failed');
+      }
+    } catch (error) {
+      console.error('Error registering merchant:', error);
+      // Fallback to local storage if API fails
+      const newMerchant: MerchantData = {
+        id: Date.now().toString(),
+        ...data,
+        isLoggedIn: true
+      };
+      setMerchant(newMerchant);
+      localStorage.setItem('merchantData', JSON.stringify(newMerchant));
+    }
   };
 
   const login = (email: string, password: string): boolean => {

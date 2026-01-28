@@ -91,3 +91,6 @@ export const requireAdmin = (req, res, next) => {
   }
   next();
 };
+
+// Default export for compatibility
+export default authenticateToken;

@@ -1,13 +1,12 @@
-
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Search, MapPin, Heart, ShoppingCart, Bell, Menu, X,
   User, Moon, Sun, ChevronDown, Clock, TrendingUp, Store,
   Percent, Trash2
 } from 'lucide-react';
-import { allCategories } from '../data';
+import { categoriesService, MainCategory } from '@/services/categoriesService';
 import CartIcon from '@/components/common/CartIcon';
 import { fastCart, cartEvents } from '@/utils/performance';
 import { useTheme } from '@/components/common/useTheme';
@@ -18,479 +17,618 @@ interface HeaderProps {
   goHome?: () => void;
   onNavigate?: (view: string, params?: any) => void;
   onAuth?: () => void;
+  onSystemToggle?: () => void;
+  showSystemToggle?: boolean;
+  user?: any;
+  onLogout?: () => void;
+  cart?: any[];
+  onCartUpdate?: (cart: any[]) => void;
+  favorites?: any[];
+  onFavoritesUpdate?: (favorites: any[]) => void;
+  notifications?: any[];
+  onNotificationsUpdate?: (notifications: any[]) => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ 
-  activeSystem, 
+const Header: React.FC<HeaderProps> = ({
+  activeSystem,
   onCategorySelect,
   goHome,
   onNavigate,
-  onAuth
+  onAuth,
+  onSystemToggle,
+  showSystemToggle = false,
+  user,
+  onLogout,
+  cart = [],
+  onCartUpdate,
+  favorites = [],
+  onFavoritesUpdate,
+  notifications = [],
+  onNotificationsUpdate
 }) => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [searchValue, setSearchValue] = useState('');
-  const [showSearchDropdown, setShowSearchDropdown] = useState(false);
-  const [recentSearches, setRecentSearches] = useState<string[]>([]);
-  const [location, setLocation] = useState('القاهرة، المعادي');
-  const [cartTotal, setCartTotal] = useState(0);
-  const [isHydrated, setIsHydrated] = useState(false);
-  const searchContainerRef = useRef<HTMLFormElement>(null);
-  const { theme, language, toggleTheme } = useTheme();
-  const [user, setUser] = useState(null);
-
-  // Mark as hydrated after mount
-  useLayoutEffect(() => {
-    setIsHydrated(true);
-  }, []);
-
-  // Update cart total
-  const updateCartTotal = useCallback(() => {
-    const total = fastCart.total();
-    setCartTotal(total);
-  }, []);
-
-  useEffect(() => {
-    if (!isHydrated) return;
-    updateCartTotal();
-    const unsubscribe = cartEvents.subscribe(updateCartTotal);
-    return () => {
-      unsubscribe();
-    };
-  }, [updateCartTotal, isHydrated]);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
+  const [categories, setCategories] = useState<MainCategory[]>([]);
   
-  // Language toggle disabled - keeping Arabic only for now
-  // const toggleLanguage = () => {
-  //   const newLang = language === 'ar' ? 'en' : 'ar';
-  //   setLanguage(newLang);
-  //   localStorage.setItem('ray_language', newLang);
-  //   
-  //   // Smooth transition effect
-  //   document.body.style.transition = 'all 0.3s ease';
-  //   document.documentElement.dir = newLang === 'ar' ? 'rtl' : 'ltr';
-  //   document.documentElement.lang = newLang;
-  //   
-  //   // Add visual feedback
-  //   const button = document.querySelector('[aria-label="Toggle Language"]');
-  //   if (button) {
-  //     button.classList.add('scale-110');
-  //     setTimeout(() => button.classList.remove('scale-110'), 200);
-  //   }
-  // };
+  const searchRef = useRef<HTMLDivElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
+  const notificationsRef = useRef<HTMLDivElement>(null);
+  const categoriesRef = useRef<HTMLDivElement>(null);
 
-  // Mock suggestions with categories
-  const suggestions = language === 'ar' ? [
-    { text: 'مطعم سوري', type: 'food' },
-    { text: 'ملابس أطفال', type: 'shopping' },
-    { text: 'سيارات مستعملة', type: 'cars' },
-    { text: 'شقق للإيجار', type: 'realestate' },
-    { text: 'جيم', type: 'health' },
-    { text: 'صيدلية 24 ساعة', type: 'health' }
-  ] : [
-    { text: 'Syrian Restaurant', type: 'food' },
-    { text: 'Kids Clothes', type: 'shopping' },
-    { text: 'Used Cars', type: 'cars' },
-    { text: 'Apartments for Rent', type: 'realestate' },
-    { text: 'Gym', type: 'health' },
-    { text: '24-Hour Pharmacy', type: 'health' }
-  ];
+  const { theme, toggleTheme } = useTheme();
 
-  // Translation helper
-  const t = (ar: string, en: string) => language === 'ar' ? ar : en;
-
+  // Handle scroll effects
   useEffect(() => {
-    const saved = localStorage.getItem('ray_recent_searches');
-    if (saved) {
-      setRecentSearches(JSON.parse(saved));
-    }
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+      setShowBackToTop(window.scrollY > 500);
+    };
 
-    // Click outside to close dropdown
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Handle click outside for dropdowns
+  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
-        setShowSearchDropdown(false);
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setIsSearchOpen(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setIsProfileOpen(false);
+      }
+      if (notificationsRef.current && !notificationsRef.current.contains(event.target as Node)) {
+        setIsNotificationsOpen(false);
+      }
+      if (categoriesRef.current && !categoriesRef.current.contains(event.target as Node)) {
+        setIsCategoriesOpen(false);
       }
     };
+
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Prevent body scroll when mobile menu is open
+  // Cart count effect
   useEffect(() => {
-    if (isMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => { document.body.style.overflow = 'unset'; };
-  }, [isMenuOpen]);
+    const totalItems = cart.reduce((sum: number, item: any) => sum + (item.quantity || 1), 0);
+    setCartCount(totalItems);
+  }, [cart]);
 
-  const saveSearch = (term: string) => {
-    if (!term.trim()) return;
-    const newHistory = [term, ...recentSearches.filter(s => s !== term)].slice(0, 5);
-    setRecentSearches(newHistory);
-    localStorage.setItem('ray_recent_searches', JSON.stringify(newHistory));
-  };
-
-  const clearHistory = () => {
-    setRecentSearches([]);
-    localStorage.removeItem('ray_recent_searches');
-  };
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    saveSearch(searchValue);
-    setShowSearchDropdown(false);
-    setIsMenuOpen(false);
-    if (onNavigate) onNavigate('search', { q: searchValue });
-  };
-
-  const handleSuggestionClick = (term: string) => {
-    setSearchValue(term);
-    saveSearch(term);
-    setShowSearchDropdown(false);
-    setIsMenuOpen(false);
-    if (onNavigate) onNavigate('search', { q: term });
-  };
-
-  const removeRecentSearch = (e: React.MouseEvent, term: string) => {
-    e.stopPropagation();
-    const newHistory = recentSearches.filter(s => s !== term);
-    setRecentSearches(newHistory);
-    localStorage.setItem('ray_recent_searches', JSON.stringify(newHistory));
-  };
-
-  const handleAuthAction = () => {
-      if (user) {
-          if (onNavigate) onNavigate('profile');
-      } else {
-          if (onAuth) { 
-            onAuth(); 
-          } else if (onNavigate) {
-            onNavigate('login');
-          }
+  // Load categories
+  useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        const data = await categoriesService.getAllCategories();
+        setCategories(data);
+      } catch (err) {
+        console.error('Failed to load categories in header:', err);
       }
-  };
+    };
+    loadCategories();
+  }, []);
 
-  const handleNavClick = (e: React.MouseEvent, view: string) => {
-    e.preventDefault();
-    if (onNavigate) {
-      onNavigate(view);
+  // Search functionality
+  const handleSearch = useCallback((query: string) => {
+    setSearchQuery(query);
+    if (query.length > 2) {
+      // Implement search logic here
+      console.log('Searching for:', query);
+    }
+  }, []);
+
+  // Category selection
+  const handleCategorySelect = useCallback((categoryId: string) => {
+    setIsCategoriesOpen(false);
+    setIsMobileMenuOpen(false);
+    onCategorySelect?.(categoryId);
+  }, [onCategorySelect]);
+
+  // Cart operations
+  const handleAddToCart = useCallback((item: any) => {
+    const updatedCart = fastCart.addItem(cart, item);
+    onCartUpdate?.(updatedCart);
+    cartEvents.emit('cart:updated', updatedCart);
+  }, [cart, onCartUpdate]);
+
+  const handleRemoveFromCart = useCallback((itemId: string) => {
+    const updatedCart = fastCart.removeItem(cart, itemId);
+    onCartUpdate?.(updatedCart);
+    cartEvents.emit('cart:updated', updatedCart);
+  }, [cart, onCartUpdate]);
+
+  const handleClearCart = useCallback(() => {
+    onCartUpdate?.([]);
+    cartEvents.emit('cart:cleared');
+  }, [onCartUpdate]);
+
+  // Favorites operations
+  const handleToggleFavorite = useCallback((item: any) => {
+    const isFavorited = favorites.some((fav: any) => fav.id === item.id);
+    let updatedFavorites;
+    
+    if (isFavorited) {
+      updatedFavorites = favorites.filter((fav: any) => fav.id !== item.id);
     } else {
+      updatedFavorites = [...favorites, item];
     }
-    setIsMenuOpen(false);
-  };
+    
+    onFavoritesUpdate?.(updatedFavorites);
+  }, [favorites, onFavoritesUpdate]);
 
-  const handleHomeClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (goHome) {
-      goHome();
-    }
-    setIsMenuOpen(false);
-  };
-
-  // Helper to highlight matching text
-  const HighlightedText = ({ text, highlight }: { text: string, highlight: string }) => {
-    if (!highlight.trim()) return <span>{text}</span>;
-    const parts = text.split(new RegExp(`(${highlight})`, 'gi'));
-    return (
-      <span>
-        {parts.map((part, i) => 
-          part.toLowerCase() === highlight.toLowerCase() ? (
-            <span key={i} className="font-extrabold text-ray-blue dark:text-ray-gold">{part}</span>
-          ) : (
-            <span key={i}>{part}</span>
-          )
-        )}
-      </span>
+  // Notification operations
+  const handleMarkNotificationRead = useCallback((notificationId: string) => {
+    const updatedNotifications = notifications.map((notif: any) =>
+      notif.id === notificationId ? { ...notif, read: true } : notif
     );
-  };
+    onNotificationsUpdate?.(updatedNotifications);
+  }, [notifications, onNotificationsUpdate]);
+
+  const handleClearAllNotifications = useCallback(() => {
+    onNotificationsUpdate?.([]);
+  }, [onNotificationsUpdate]);
+
+  // Navigation helpers
+  const handleNavigate = useCallback((view: string, params?: any) => {
+    setIsMobileMenuOpen(false);
+    onNavigate?.(view, params);
+  }, [onNavigate]);
+
+  const scrollToTop = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   return (
     <>
-      <div className="bg-gradient-to-r from-ray-blue to-blue-900 dark:from-gray-900 dark:to-gray-800 text-white py-2 px-4 text-center text-xs md:text-sm font-medium relative overflow-hidden transition-colors duration-300">
-        <div className="absolute top-0 left-0 w-full h-full bg-white/5 animate-pulse"></div>
-        <p className="relative z-10 flex justify-center items-center gap-2 cursor-pointer" onClick={(e) => handleNavClick(e, 'offers')}>
-          <span className="bg-ray-gold text-ray-black px-2 py-0.5 rounded text-[10px] md:text-xs font-bold">{t('جديد', 'NEW')}</span>
-          <span className="truncate">{t('🎯 عروض اليوم - خصم يصل إلى 50% على المطاعم والمحلات! اضغط هنا', '🎯 Today\'s Offers - Up to 50% Discount on Restaurants & Shops! Click Here')}</span>
-        </p>
-      </div>
-
-      <header className="bg-white dark:bg-gray-900 shadow-sm sticky top-0 z-40 border-b border-gray-100 dark:border-gray-800 transition-colors duration-300">
+      {/* Main Header */}
+      <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isScrolled 
+          ? 'bg-white/95 dark:bg-gray-900/95 backdrop-blur-md shadow-lg border-b border-gray-200/50 dark:border-gray-700/50' 
+          : 'bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm border-b border-gray-100/50 dark:border-gray-800/50'
+      }`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Top Row: Logo, Search, Actions */}
-          <div className="flex items-center justify-between h-16 md:h-20 gap-2 lg:gap-8">
+          <div className="flex items-center justify-between h-16">
             
             {/* Logo */}
-            <a href="/" onClick={handleHomeClick} className="flex items-center gap-2 shrink-0 cursor-pointer group">
-              <div className="w-9 h-9 md:w-10 md:h-10 bg-gradient-to-br from-ray-gold to-yellow-600 rounded-xl flex items-center justify-center shadow-lg text-ray-blue font-black text-xl md:text-2xl group-hover:rotate-12 transition duration-300">
-                R
-              </div>
-              <div className="hidden sm:block">
-                <h1 className="text-2xl font-black tracking-tight text-ray-blue dark:text-white group-hover:text-yellow-600 transition">RAY</h1>
-                <p className="text-[10px] text-gray-500 dark:text-gray-400 font-bold -mt-1">نور طريق نجاحك</p>
-              </div>
-            </a>
-
-            {/* Location (Desktop) */}
-            <div className="hidden lg:flex items-center gap-2 text-gray-600 dark:text-gray-300 hover:text-ray-blue dark:hover:text-ray-gold cursor-pointer bg-gray-100 dark:bg-gray-800 px-4 py-2 rounded-full transition">
-              <MapPin className="w-4 h-4 text-ray-blue dark:text-ray-gold" />
-              <span className="text-sm font-bold">{t('القاهرة، المعادي', 'Cairo, Maadi')}</span>
-              <span className="text-xs text-gray-400">{t('تغيير', 'Change')}</span>
-            </div>
-
-            {/* Search Bar (Desktop/Tablet) */}
-            <form 
-              ref={searchContainerRef}
-              onSubmit={handleSearchSubmit} 
-              className="flex-1 max-w-2xl relative group mx-2"
-            >
-              <input 
-                type="text" 
-                placeholder={t('بحث...', 'Search...')} 
-                className="w-full bg-gray-100 dark:bg-gray-800 border-2 border-transparent dark:border-gray-700 text-gray-900 dark:text-white rounded-full py-2.5 px-6 pl-10 text-sm focus:outline-none focus:bg-white dark:focus:bg-gray-900 focus:border-ray-blue dark:focus:border-ray-gold transition-all duration-300 placeholder-gray-400 font-medium"
-                value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
-                onFocus={() => setShowSearchDropdown(true)}
-              />
-              <button type="submit" className="absolute left-2 top-1.5 bg-ray-blue dark:bg-ray-gold dark:text-gray-900 text-white p-1.5 rounded-full hover:bg-blue-800 dark:hover:bg-yellow-400 transition">
-                <Search className="w-4 h-4" />
+            <div className="flex items-center gap-4">
+              <button
+                onClick={goHome}
+                className="flex items-center gap-2 group transition-all duration-300 hover:scale-105"
+              >
+                <div className="w-10 h-10 bg-gradient-to-br from-ray-blue to-ray-purple rounded-xl flex items-center justify-center font-bold text-white shadow-lg group-hover:shadow-xl transition-shadow">
+                  R
+                </div>
+                <span className="font-black text-xl text-gray-900 dark:text-white hidden sm:block">
+                  راي
+                </span>
               </button>
 
-              {/* Search Dropdown */}
-              {showSearchDropdown && (
-                <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-gray-900 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-800 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2">
-                  {searchValue.length === 0 && recentSearches.length > 0 && (
-                    <div className="p-2">
-                      <div className="flex items-center justify-between px-3 py-2">
-                        <h3 className="text-xs font-bold text-gray-400">{t('عمليات البحث الأخيرة', 'Recent Searches')}</h3>
-                        <button onClick={clearHistory} type="button" className="text-xs text-red-500 hover:underline flex items-center gap-1">
-                          <Trash2 className="w-3 h-3" /> {t('مسح الكل', 'Clear All')}
-                        </button>
-                      </div>
-                      {recentSearches.map((term, idx) => (
-                        <div 
-                          key={idx} 
-                          onClick={() => handleSuggestionClick(term)}
-                          className="flex items-center justify-between px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg cursor-pointer group"
-                        >
-                          <div className="flex items-center gap-3 text-gray-700 dark:text-gray-300">
-                            <Clock className="w-4 h-4 text-gray-400" />
-                            <span>{term}</span>
-                          </div>
-                          <button onClick={(e) => removeRecentSearch(e, term)} className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
-                            <X className="w-3 h-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="p-2 border-t border-gray-50 dark:border-gray-800">
-                    <h3 className="text-xs font-bold text-gray-400 px-3 py-2">
-                      {searchValue.length > 0 ? t('اقتراحات البحث', 'Search Suggestions') : t('الأكثر بحثاً', 'Most Searched')}
-                    </h3>
-                    {suggestions
-                      .filter(s => s.text.toLowerCase().includes(searchValue.toLowerCase()))
-                      .slice(0, 5)
-                      .map((item, idx) => (
-                      <div 
-                        key={idx} 
-                        onClick={() => handleSuggestionClick(item.text)}
-                        className="flex items-center justify-between px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg cursor-pointer text-gray-700 dark:text-gray-300"
-                      >
-                        <div className="flex items-center gap-3">
-                            <TrendingUp className="w-4 h-4 text-gray-400" />
-                            <HighlightedText text={item.text} highlight={searchValue} />
-                        </div>
-                        <span className="text-[10px] bg-gray-100 dark:bg-gray-700 text-gray-500 px-2 py-0.5 rounded-full">
-                            {language === 'ar' ? (item.type === 'food' ? 'مطاعم' : item.type === 'shopping' ? 'تسوق' : 'عام') : (item.type === 'food' ? 'Restaurants' : item.type === 'shopping' ? 'Shopping' : 'General')}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </form>
-            
-            {/* Actions */}
-            <div className="flex items-center gap-1.5 md:gap-3 shrink-0">
-               {/* Theme Toggle - Visible on all screens */}
-               <button 
-                 onClick={toggleTheme}
-                 className="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-all duration-300 active:scale-95 group"
-                 aria-label="Toggle Dark Mode"
-               >
-                 {theme === 'dark' ? 
-                   <Sun className="w-5 h-5 group-hover:text-yellow-500 transition-colors" /> : 
-                   <Moon className="w-5 h-5 group-hover:text-ray-blue transition-colors" />
-                 }
-               </button>
-
-               <button onClick={(e) => handleNavClick(e, 'notifications')} className="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full relative transition group active:scale-95">
-                 <Bell className="w-6 h-6 group-hover:text-ray-blue dark:group-hover:text-ray-gold" />
-                 <span className="absolute top-1.5 right-2 w-2 h-2 bg-red-500 rounded-full border border-white dark:border-gray-900 animate-pulse"></span>
-               </button>
-               
-               {/* Hidden on mobile as they are in bottom nav */}
-               <button onClick={(e) => handleNavClick(e, 'favorites')} className="hidden md:block p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full relative transition group active:scale-95">
-                 <Heart className="w-6 h-6 group-hover:text-red-500 transition-colors" />
-               </button>
-               
-               <div className="hidden md:flex items-center gap-2">
-                 <CartIcon showCount={true} size="md" className="p-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full relative transition group active:scale-95" />
-                 <span className="hidden lg:block text-sm font-bold text-gray-700 dark:text-gray-200 hover:text-ray-blue dark:hover:text-ray-gold transition">
-                  {isHydrated ? `${cartTotal} ج` : '...'}
-                </span>
-               </div>
-               
-               <div className="h-8 w-px bg-gray-200 dark:bg-gray-700 mx-1 hidden md:block"></div>
-               
-               {/* Profile / Login - Hidden on mobile */}
-               <button 
-                 onClick={handleAuthAction} 
-                 className="hidden md:flex items-center gap-2 text-sm font-bold text-gray-700 dark:text-gray-200 hover:text-ray-blue dark:hover:text-ray-gold transition group active:scale-95"
-               >
-                  <div className="w-9 h-9 bg-blue-100 dark:bg-gray-800 rounded-full flex items-center justify-center text-ray-blue dark:text-ray-gold group-hover:bg-ray-blue group-hover:text-white transition">
-                    <User className="w-5 h-5" />
-                  </div>
-                  <span className="hidden lg:inline">{user ? t('حسابي', 'My Account') : t('تسجيل الدخول', 'Sign In')}</span>
-               </button>
-
-               {/* Hamburger Menu (Secondary Links on Mobile) */}
-               <button 
-                 onClick={() => setIsMenuOpen(true)} 
-                 className="md:hidden p-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg active:scale-95"
-                 aria-label="Open menu"
-               >
-                 <Menu className="w-7 h-7" />
-               </button>
-            </div>
-          </div>
-
-          {/* Secondary Navigation (Desktop) */}
-          <div className="hidden md:flex items-center justify-between border-t border-gray-100 dark:border-gray-800 py-1 relative">
-            <ul className="flex gap-1 overflow-visible h-12 items-center">
-              <li>
-                <a href="/" onClick={handleHomeClick} className="text-sm font-black hover:text-ray-gold transition px-4 py-3 text-ray-blue dark:text-white block">{t('الرئيسية', 'Home')}</a>
-              </li>
-
-              {allCategories.map((category) => (
-                <li key={category.id} className="group relative h-full flex items-center">
-                  <button 
-                    onClick={() => {
-                      if(onCategorySelect) onCategorySelect(category.id);
-                      else if(onNavigate) onNavigate('categories');
-                    }}
-                    className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-ray-blue dark:hover:text-ray-gold hover:bg-gray-50 dark:hover:bg-gray-800 px-3 py-2 rounded-lg transition flex items-center gap-1"
-                  >
-                    <category.icon className="w-4 h-4" />
-                    <span>{category.name}</span>
-                    <ChevronDown className="w-3 h-3 mt-0.5 opacity-50 group-hover:opacity-100 transition" />
-                  </button>
-                  <div className="absolute top-full right-0 w-64 bg-white dark:bg-gray-900 shadow-xl rounded-xl border border-gray-100 dark:border-gray-800 overflow-hidden hidden group-hover:block z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                    <div className="bg-gray-50 dark:bg-gray-800 p-3 border-b border-gray-100 dark:border-gray-700 flex items-center gap-2">
-                       <category.icon className="w-5 h-5 text-ray-blue dark:text-ray-gold" />
-                       <span className="font-bold text-ray-blue dark:text-white">{category.name}</span>
-                    </div>
-                    <div className="p-2">
-                      {category.sub.map((sub) => (
-                        <button 
-                          key={sub.id} 
-                          onClick={() => onNavigate && onNavigate('search', { category: category.id, sub: sub.id })}
-                          className="block w-full text-right px-4 py-2.5 text-sm text-gray-600 dark:text-gray-300 hover:bg-ray-blue hover:text-white dark:hover:bg-ray-gold dark:hover:text-ray-black rounded-lg transition-colors"
-                        >
-                          {sub.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        {/* Mobile Menu Overlay */}
-        {isMenuOpen && (
-          <div className="fixed inset-0 z-50 flex flex-col bg-white dark:bg-gray-900 md:hidden animate-in slide-in-from-right-10 duration-300">
-            {/* Mobile Menu Header */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-gray-800">
-              <div className="flex items-center gap-2">
-                 <div className="w-8 h-8 bg-ray-gold rounded-lg flex items-center justify-center font-black text-ray-black">R</div>
-                 <span className="font-black text-lg text-ray-black dark:text-white">RAY</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button 
-                   onClick={toggleTheme}
-                   className="p-2 text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 rounded-full transition"
+              {/* Categories Dropdown */}
+              <div className="hidden lg:block" ref={categoriesRef}>
+                <button
+                  onClick={() => setIsCategoriesOpen(!isCategoriesOpen)}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
                 >
-                   {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+                  <Store className="w-4 h-4" />
+                  <span className="font-medium text-gray-700 dark:text-gray-300">الأقسام</span>
+                  <ChevronDown className={`w-4 h-4 transition-transform ${isCategoriesOpen ? 'rotate-180' : ''}`} />
                 </button>
-                <button 
-                  onClick={() => setIsMenuOpen(false)}
-                  className="p-2 bg-gray-100 dark:bg-gray-800 rounded-full text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
-                >
-                  <X className="w-6 h-6" />
-                </button>
-              </div>
-            </div>
 
-            {/* Mobile Menu Content */}
-            <div className="flex-1 overflow-y-auto p-4 pb-safe">
-              <div className="space-y-1 mb-6">
-                {/* Important Mobile Links */}
-                <button onClick={(e) => { handleNavClick(e, 'systems'); setIsMenuOpen(false); }} className="flex items-center gap-3 w-full text-right p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 font-medium">
-                  <Store className="w-5 h-5 text-gray-400" />
-                  {t('سجّل نشاطك (للتجار)', 'Register Your Business')}
-                </button>
-                <button onClick={(e) => { if(user) { handleNavClick(e, 'profile'); } else { handleAuthAction(); } setIsMenuOpen(false); }} className="flex items-center gap-3 w-full text-right p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 font-medium">
-                   <User className="w-5 h-5 text-gray-400" />
-                   {user ? t('إعدادات الحساب', 'Account Settings') : t('تسجيل الدخول', 'Sign In')}
-                </button>
-              </div>
-
-              <div className="border-t border-gray-100 dark:border-gray-800 pt-6">
-                <h3 className="text-xs font-bold text-gray-400 mb-4 px-2">{t('جميع الأقسام', 'All Categories')}</h3>
-                <div className="space-y-2">
-                  {allCategories.map(cat => (
-                    <details key={cat.id} className="group bg-gray-50 dark:bg-gray-800 rounded-xl overflow-hidden">
-                      <summary className="flex items-center justify-between p-4 cursor-pointer list-none font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 active:bg-gray-200 dark:active:bg-gray-600 transition-colors">
-                        <div className="flex items-center gap-3">
-                          <cat.icon className="w-6 h-6 text-ray-blue dark:text-ray-gold" />
-                          {cat.name}
-                        </div>
-                        <ChevronDown className="w-5 h-5 transition-transform group-open:rotate-180" />
-                      </summary>
-                      <div className="px-3 pb-3 pt-1 space-y-1 border-t border-gray-200/50 dark:border-gray-700">
-                        <button 
-                          onClick={() => {
-                            if(onNavigate) onNavigate('search', { category: cat.id });
-                            setIsMenuOpen(false);
-                          }}
-                          className="block w-full text-right p-3 text-sm font-bold text-ray-blue dark:text-ray-gold bg-blue-50 dark:bg-gray-700 rounded-lg mb-2 active:scale-98 transition-transform"
-                        >
-                          {t('عرض الكل في', 'View All in')} {cat.name}
-                        </button>
-                        {cat.sub.map(sub => (
-                          <button 
-                            key={sub.id} 
-                            onClick={() => {
-                              if(onNavigate) onNavigate('search', { category: cat.id, sub: sub.id });
-                              setIsMenuOpen(false);
-                            }}
-                            className="block w-full text-right p-3 text-sm text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-600 rounded-lg hover:text-ray-blue transition-colors active:bg-gray-200 dark:active:bg-gray-500"
+                {/* Categories Dropdown Menu */}
+                {isCategoriesOpen && (
+                  <div className="absolute top-full left-0 mt-2 w-96 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                    <div className="p-4">
+                      <h3 className="font-bold text-gray-900 dark:text-white mb-4">جميع الأقسام</h3>
+                      <div className="grid grid-cols-2 gap-2">
+                        {categories.map((category: MainCategory) => (
+                          <button
+                            key={category.id}
+                            onClick={() => handleCategorySelect(category.id)}
+                            className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-right"
                           >
-                            {sub.name}
+                            <span className="text-2xl">{category.icon}</span>
+                            <div className="text-right">
+                              <p className="font-medium text-gray-900 dark:text-white text-sm">
+                                {category.name}
+                              </p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400">
+                                {category.subCategories.length} فئة
+                              </p>
+                            </div>
                           </button>
                         ))}
                       </div>
-                    </details>
-                  ))}
-                </div>
+                    </div>
+                  </div>
+                )}
               </div>
+            </div>
+
+            {/* Search Bar */}
+            <div className="hidden md:flex flex-1 max-w-2xl mx-8" ref={searchRef}>
+              <div className="relative w-full">
+                <input
+                  type="text"
+                  placeholder="البحث عن منتجات، متاجر، أو خدمات..."
+                  value={searchQuery}
+                  onChange={(e) => handleSearch(e.target.value)}
+                  onFocus={() => setIsSearchOpen(true)}
+                  className="w-full px-4 py-2 pl-10 pr-4 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ray-blue focus:border-transparent transition-all"
+                />
+                <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                
+                {/* Search Results Dropdown */}
+                {isSearchOpen && searchQuery.length > 2 && (
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 max-h-96 overflow-y-auto">
+                    {/* Search results would go here */}
+                    <div className="p-4 text-center text-gray-500 dark:text-gray-400">
+                      جاري البحث...
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right Actions */}
+            <div className="flex items-center gap-2">
+              
+              {/* Mobile Search Toggle */}
+              <button
+                onClick={() => setIsSearchOpen(!isSearchOpen)}
+                className="md:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              >
+                <Search className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+              </button>
+
+              {/* Theme Toggle */}
+              <button
+                onClick={toggleTheme}
+                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+                ) : (
+                  <Moon className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+                )}
+              </button>
+
+              {/* Notifications */}
+              <div className="relative" ref={notificationsRef}>
+                <button
+                  onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
+                  className="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                >
+                  <Bell className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+                  {notifications.filter((n: any) => !n.read).length > 0 && (
+                    <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                  )}
+                </button>
+
+                {/* Notifications Dropdown */}
+                {isNotificationsOpen && (
+                  <div className="absolute top-full right-0 mt-2 w-80 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                    <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-bold text-gray-900 dark:text-white">الإشعارات</h3>
+                        <button
+                          onClick={handleClearAllNotifications}
+                          className="text-sm text-ray-blue hover:text-ray-blue-600"
+                        >
+                          مسح الكل
+                        </button>
+                      </div>
+                    </div>
+                    <div className="max-h-96 overflow-y-auto">
+                      {notifications.length > 0 ? (
+                        notifications.map((notification: any) => (
+                          <div
+                            key={notification.id}
+                            className={`p-4 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer ${
+                              !notification.read ? 'bg-blue-50 dark:bg-blue-900/20' : ''
+                            }`}
+                            onClick={() => handleMarkNotificationRead(notification.id)}
+                          >
+                            <p className="text-sm text-gray-900 dark:text-white">{notification.message}</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                              {new Date(notification.createdAt).toLocaleString('ar-EG')}
+                            </p>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="p-8 text-center text-gray-500 dark:text-gray-400">
+                          لا توجد إشعارات
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Favorites */}
+              <button
+                onClick={() => handleNavigate('favorites')}
+                className="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              >
+                <Heart className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+                {favorites.length > 0 && (
+                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+                    {favorites.length}
+                  </span>
+                )}
+              </button>
+
+              {/* Cart */}
+              <button
+                onClick={() => setIsCartOpen(!isCartOpen)}
+                className="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              >
+                <ShoppingCart className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-ray-blue text-white text-xs rounded-full flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
+
+              {/* User Profile */}
+              {user ? (
+                <div className="relative" ref={profileRef}>
+                  <button
+                    onClick={() => setIsProfileOpen(!isProfileOpen)}
+                    className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                  >
+                    <div className="w-8 h-8 bg-gradient-to-br from-ray-blue to-ray-purple rounded-full flex items-center justify-center text-white font-bold text-sm">
+                      {user.name?.charAt(0) || 'U'}
+                    </div>
+                    <ChevronDown className={`w-4 h-4 transition-transform ${isProfileOpen ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {/* Profile Dropdown */}
+                  {isProfileOpen && (
+                    <div className="absolute top-full right-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                      <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+                        <p className="font-bold text-gray-900 dark:text-white">{user.name}</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">{user.email}</p>
+                      </div>
+                      <div className="py-2">
+                        <button
+                          onClick={() => handleNavigate('profile')}
+                          className="w-full px-4 py-2 text-right hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                        >
+                          الملف الشخصي
+                        </button>
+                        <button
+                          onClick={() => handleNavigate('orders')}
+                          className="w-full px-4 py-2 text-right hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                        >
+                          طلباتي
+                        </button>
+                        <button
+                          onClick={() => handleNavigate('settings')}
+                          className="w-full px-4 py-2 text-right hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                        >
+                          الإعدادات
+                        </button>
+                        <hr className="my-2 border-gray-200 dark:border-gray-700" />
+                        <button
+                          onClick={onLogout}
+                          className="w-full px-4 py-2 text-right hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-red-600 dark:text-red-400"
+                        >
+                          تسجيل الخروج
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <button
+                  onClick={onAuth}
+                  className="px-4 py-2 bg-ray-blue text-white rounded-lg hover:bg-ray-blue-600 transition-colors font-medium"
+                >
+                  تسجيل الدخول
+                </button>
+              )}
+
+              {/* Mobile Menu Toggle */}
+              <button
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="lg:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              >
+                {isMobileMenuOpen ? (
+                  <X className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+                ) : (
+                  <Menu className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Search Bar */}
+        {isSearchOpen && (
+          <div className="md:hidden px-4 pb-4">
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="البحث..."
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                className="w-full px-4 py-2 pl-10 pr-4 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ray-blue focus:border-transparent"
+                autoFocus
+              />
+              <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
             </div>
           </div>
         )}
       </header>
+
+      {/* Mobile Menu */}
+      {isMobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 top-16 z-40 bg-white dark:bg-gray-900">
+          <div className="p-4">
+            <nav className="space-y-2">
+              {categories.map((category: MainCategory) => (
+                <button
+                  key={category.id}
+                  onClick={() => handleCategorySelect(category.id)}
+                  className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                >
+                  <span className="text-2xl">{category.icon}</span>
+                  <div className="text-right flex-1">
+                    <p className="font-medium text-gray-900 dark:text-white">{category.name}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      {category.subCategories.length} فئة
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </nav>
+          </div>
+        </div>
+      )}
+
+      {/* Back to Top Button */}
+      {showBackToTop && (
+        <button
+          onClick={scrollToTop}
+          className="fixed bottom-6 left-6 z-40 w-12 h-12 bg-ray-blue text-white rounded-full shadow-lg hover:bg-ray-blue-600 transition-all duration-300 hover:scale-110 flex items-center justify-center"
+        >
+          <ChevronDown className="w-6 h-6 rotate-180" />
+        </button>
+      )}
+
+      {/* Cart Sidebar */}
+      <CartSidebar
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        cart={cart}
+        onAddToCart={handleAddToCart}
+        onRemoveFromCart={handleRemoveFromCart}
+        onClearCart={handleClearCart}
+        onCheckout={() => handleNavigate('checkout')}
+      />
+    </>
+  );
+};
+
+// Cart Sidebar Component
+const CartSidebar: React.FC<{
+  isOpen: boolean;
+  onClose: () => void;
+  cart: any[];
+  onAddToCart: (item: any) => void;
+  onRemoveFromCart: (itemId: string) => void;
+  onClearCart: () => void;
+  onCheckout: () => void;
+}> = ({ isOpen, onClose, cart, onAddToCart, onRemoveFromCart, onClearCart, onCheckout }) => {
+  const total = cart.reduce((sum: number, item: any) => sum + (item.price * (item.quantity || 1)), 0);
+
+  return (
+    <>
+      {/* Overlay */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40"
+          onClick={onClose}
+        />
+      )}
+
+      {/* Sidebar */}
+      <div className={`fixed top-0 right-0 h-full w-96 bg-white dark:bg-gray-900 shadow-2xl z-50 transform transition-transform duration-300 ${
+        isOpen ? 'translate-x-0' : 'translate-x-full'
+      }`}>
+        <div className="flex flex-col h-full">
+          {/* Header */}
+          <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
+            <h2 className="font-bold text-gray-900 dark:text-white">السلة</h2>
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            >
+              <X className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+            </button>
+          </div>
+
+          {/* Items */}
+          <div className="flex-1 overflow-y-auto p-4">
+            {cart.length > 0 ? (
+              <div className="space-y-4">
+                {cart.map((item: any) => (
+                  <div key={item.id} className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <img
+                      src={item.image || '/api/placeholder/80/80'}
+                      alt={item.name}
+                      className="w-20 h-20 object-cover rounded-lg"
+                    />
+                    <div className="flex-1">
+                      <h3 className="font-medium text-gray-900 dark:text-white">{item.name}</h3>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">{item.price} ج.م</p>
+                      <div className="flex items-center gap-2 mt-2">
+                        <button
+                          onClick={() => onRemoveFromCart(item.id)}
+                          className="w-8 h-8 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+                        >
+                          -
+                        </button>
+                        <span className="w-8 text-center">{item.quantity || 1}</span>
+                        <button
+                          onClick={() => onAddToCart(item)}
+                          className="w-8 h-8 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => onRemoveFromCart(item.id)}
+                      className="p-2 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/20 transition-colors text-red-600 dark:text-red-400"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <ShoppingCart className="w-16 h-16 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
+                <p className="text-gray-500 dark:text-gray-400">السلة فارغة</p>
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          {cart.length > 0 && (
+            <div className="border-t border-gray-200 dark:border-gray-700 p-4">
+              <div className="flex items-center justify-between mb-4">
+                <span className="font-bold text-gray-900 dark:text-white">المجموع:</span>
+                <span className="font-bold text-xl text-ray-blue">{total} ج.م</span>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={onClearCart}
+                  className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                >
+                  تفريغ
+                </button>
+                <button
+                  onClick={onCheckout}
+                  className="flex-1 px-4 py-2 bg-ray-blue text-white rounded-lg hover:bg-ray-blue-600 transition-colors"
+                >
+                  إتمام الطلب
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
     </>
   );
 };

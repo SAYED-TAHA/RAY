@@ -1,0 +1,109 @@
+/* Performance Optimizations */
+
+/* Enable hardware acceleration for transforms */
+.gpu-accelerated {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  perspective: 1000px;
+}
+
+/* Optimize images */
+.optimized-img {
+  content-visibility: auto;
+  contain-intrinsic-size: 400px 300px;
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Reduce paint on scroll */
+body {
+  will-change: scroll-position;
+}
+
+/* Optimize animations */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Optimize font loading */
+@font-face {
+  font-family: 'Inter';
+  font-display: swap;
+  src: url('/fonts/inter.woff2') format('woff2');
+}
+
+/* Lazy loading for images */
+img[data-lazy="true"] {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+img[data-lazy="true"].loaded {
+  opacity: 1;
+}
+
+/* Optimize button interactions */
+button {
+  touch-action: manipulation;
+}
+
+/* Reduce layout shifts */
+.layout-stable {
+  contain: layout style paint;
+}
+
+/* Optimize form inputs */
+input, textarea, select {
+  contain: layout style;
+}
+
+/* Performance monitoring */
+.performance-monitor {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  z-index: 9999;
+  font-family: monospace;
+}
+
+/* Skeleton loading */
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Optimize table rendering */
+table {
+  contain: layout style;
+}
+
+tr {
+  contain: layout;
+}
+
+/* Optimize list rendering */
+ul, ol {
+  contain: layout style;
+}
+
+li {
+  contain: layout;
+}

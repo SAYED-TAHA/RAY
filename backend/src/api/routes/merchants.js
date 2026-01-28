@@ -6,7 +6,7 @@ import { rateLimiter, strictRateLimiter } from '../../middleware/rateLimiter.js'
 const router = express.Router();
 
 // جلب المتاجر حسب الفئة (للتسوق)
-router.get('/shops', rateLimiter, (req, res) => {
+router.get('/shops', rateLimiter(), (req, res) => {
   (async () => {
     try {
       const category = req.query.category;
@@ -26,7 +26,7 @@ router.get('/shops', rateLimiter, (req, res) => {
 });
 
 // جلب جميع المتاجر
-router.get('/', rateLimiter, (req, res) => {
+router.get('/', rateLimiter(), (req, res) => {
   (async () => {
     try {
       const filter = {};
@@ -43,7 +43,7 @@ router.get('/', rateLimiter, (req, res) => {
 });
 
 // جلب متجر واحد
-router.get('/:id', rateLimiter, (req, res) => {
+router.get('/:id', rateLimiter(), (req, res) => {
   (async () => {
     try {
       const merchant = await DirectoryMerchant.findById(req.params.id);
@@ -59,7 +59,7 @@ router.get('/:id', rateLimiter, (req, res) => {
 });
 
 // جلب عروض المتجر
-router.get('/:id/offers', rateLimiter, (req, res) => {
+router.get('/:id/offers', rateLimiter(), (req, res) => {
   (async () => {
     try {
       const merchant = await DirectoryMerchant.findById(req.params.id).select('offers');
@@ -75,7 +75,7 @@ router.get('/:id/offers', rateLimiter, (req, res) => {
 });
 
 // جلب منتجات الخصومات للمتجر
-router.get('/:id/discounts', rateLimiter, (req, res) => {
+router.get('/:id/discounts', rateLimiter(), (req, res) => {
   (async () => {
     try {
       const merchant = await DirectoryMerchant.findById(req.params.id).select('discounts');
@@ -91,7 +91,7 @@ router.get('/:id/discounts', rateLimiter, (req, res) => {
 });
 
 // جلب طاولات المطعم
-router.get('/:id/tables', rateLimiter, (req, res) => {
+router.get('/:id/tables', rateLimiter(), (req, res) => {
   (async () => {
     try {
       const merchant = await DirectoryMerchant.findById(req.params.id).select('tables');

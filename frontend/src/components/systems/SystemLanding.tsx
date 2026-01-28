@@ -8,6 +8,10 @@ interface SystemLandingProps {
 }
 
 const SystemLanding: React.FC<SystemLandingProps> = ({ system, onMerchantClick }) => {
+  const systemImage = system?.image && typeof system.image === 'string'
+    ? (system.image.includes('images.unsplash.com') ? '/api/placeholder/1000/800' : system.image)
+    : '/api/placeholder/1000/800';
+
   return (
     <div className="animate-in fade-in duration-500">
       {/* Hero */}
@@ -44,7 +48,7 @@ const SystemLanding: React.FC<SystemLandingProps> = ({ system, onMerchantClick }
             <div className="flex-1 relative">
               <div className="absolute inset-0 bg-ray-gold/20 blur-[100px] rounded-full"></div>
               <img 
-                src={system.image} 
+                src={systemImage} 
                 alt={system.title} 
                 className="relative rounded-3xl shadow-2xl border-8 border-white/10 transform rotate-2 hover:rotate-0 transition duration-500 object-cover h-96 w-full"
               />

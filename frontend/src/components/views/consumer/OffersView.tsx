@@ -1,8 +1,8 @@
+"use client";
 
 import React, { useState, useEffect } from 'react';
 import { Tag, Search, Utensils, Stethoscope, ShoppingBag, Home, Gift, Percent, Loader, AlertCircle } from 'lucide-react';
 import ProductCard from '../../cards/ProductCard';
-import axios from 'axios';
 
 interface Offer {
   id?: string;
@@ -50,8 +50,12 @@ const OffersView: React.FC<Props> = ({ onNavigate, onProductClick }) => {
     const fetchOffers = async () => {
       try {
         setLoading(true);
-        const response = await axios.get<Offer[]>('/api/offers');
-        setOffers(response.data);
+        const response = await fetch('/api/offers');
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const data = (await response.json()) as Offer[];
+        setOffers(data);
       } catch (err) {
         console.error('Error fetching offers:', err);
         setError('فشل في تحميل العروض. يرجى المحاولة مرة أخرى.');

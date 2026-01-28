@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/useAuth';
 import { 
   Users, Phone, Mail, MapPin, Star, Building2, Package, 
   Truck, Clock, Send, ArrowLeft, CheckCircle, MessageSquare,
@@ -13,11 +14,75 @@ import {
   Zap, Target, Award, Activity, PieChart, Calendar,
   Headphones, HelpCircle, LogOut, User, ChevronDown, X, Shield, Play
 } from 'lucide-react';
+import { suppliersService } from '@/services/suppliersService';
 
 export default function SupplierDashboardPage() {
   const router = useRouter();
+  const { user, isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
   const [searchTerm, setSearchTerm] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [isApproved, setIsApproved] = useState(false);
+
+  // Check authentication and approval
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push('/auth/login');
+      return;
+    }
+
+    // Check if user is an approved supplier
+    const checkSupplierStatus = async () => {
+      try {
+        const response = await suppliersService.getSuppliers();
+        if (response.success) {
+          const userSupplier = response.data.find(s => s.email === user?.email);
+          if (userSupplier && userSupplier.verified) {
+            setIsApproved(true);
+          } else {
+            // Redirect to registration page if not found or not approved
+            router.push('/suppliers/register');
+          }
+        }
+      } catch (error) {
+        console.error('Error checking supplier status:', error);
+        router.push('/suppliers/register');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    checkSupplierStatus();
+  }, [isAuthenticated, user, router]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">جاري التحقق من صلاحياتك...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isApproved) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center p-8">
+          <Shield className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">في انتظار الموافقة</h2>
+          <p className="text-gray-600 mb-6">طلبك قيد المراجعة من قبل الإدارة. سيتم إشعارك عند الموافقة على طلبك.</p>
+          <button
+            onClick={() => router.push('/suppliers')}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+          >
+            العودة لصفحة الموردين
+          </button>
+        </div>
+      </div>
+    );
+  }
   
   // POS State
   interface CartItem {

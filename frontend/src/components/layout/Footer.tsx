@@ -98,14 +98,14 @@ const Footer: React.FC<FooterProps> = ({ onGoToSystems, onNavigate }) => {
                 </li>
                 <li className="flex items-center justify-center md:justify-start gap-3">
                   <Mail className="w-4 h-4 text-ray-gold" />
-                  <span>info@ray.app</span>
+                  <span>info@app.app</span>
                 </li>
               </ul>
             </div>
           </div>
 
           <div className="border-t border-gray-200 dark:border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-gray-500 dark:text-gray-500 text-xs">© 2025 RAY. جميع الحقوق محفوظة.</p>
+            <p className="text-gray-500 dark:text-gray-500 text-xs">© 2025 APP. جميع الحقوق محفوظة.</p>
           </div>
         </div>
       </div>

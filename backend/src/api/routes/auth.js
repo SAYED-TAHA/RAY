@@ -3,6 +3,7 @@ import passport from '../../config/passport.js';
 import { generateTokenPair, refreshAccessToken, createJWTPayload } from '../../utils/jwt.js';
 import User from '../../models/User.js';
 import { authenticateToken } from '../../middleware/auth.js';
+import { validatePassword } from '../../utils/passwordValidator.js';
 
 const router = express.Router();
 
@@ -19,10 +20,23 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    if (password.length < 8) {
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 8 characters long'
+        message: 'Invalid email format'
+      });
+    }
+
+    // Password validation
+    const passwordValidation = validatePassword(password);
+    if (!passwordValidation.isValid) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password does not meet security requirements',
+        errors: passwordValidation.errors,
+        passwordStrength: passwordValidation.strength
       });
     }
 

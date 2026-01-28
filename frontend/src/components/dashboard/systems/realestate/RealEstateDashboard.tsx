@@ -1,3 +1,4 @@
+"use client";
 
 import React, { useState } from 'react';
 import { 
@@ -12,8 +13,6 @@ import RealEstateMap from './RealEstateMap';
 import ContractBuilder from './ContractBuilder';
 import LeadsKanban from './LeadsKanban';
 // import InstallmentTracker from '../../shared/finance/InstallmentTracker';
-import MarketingManager from '../../shared/marketing/MarketingManager';
-import MessagesCenter from '../../shared/communication/MessagesCenter';
 import SettingsView from '../../shared/views/SettingsView';
 import NotificationsView from '../../shared/views/NotificationsView';
 import ProfileView from '../../shared/views/ProfileView';
@@ -81,9 +80,19 @@ const RealEstateDashboard: React.FC<Props> = ({ onLogout, onSwitchType }) => {
       case 'map':
         return <RealEstateMap />;
       case 'marketing':
-        return <MarketingManager />;
+        return (
+          <div className="p-6 bg-white rounded-2xl shadow-sm border border-gray-100 text-gray-700">
+            <h2 className="text-xl font-bold mb-2">الحملات الإعلانية</h2>
+            <p className="text-sm text-gray-500">قريباً...</p>
+          </div>
+        );
       case 'messages':
-        return <MessagesCenter />;
+        return (
+          <div className="p-6 bg-white rounded-2xl shadow-sm border border-gray-100 text-gray-700">
+            <h2 className="text-xl font-bold mb-2">الرسائل</h2>
+            <p className="text-sm text-gray-500">قريباً...</p>
+          </div>
+        );
       case 'settings':
         return <SettingsView />;
       case 'notifications':

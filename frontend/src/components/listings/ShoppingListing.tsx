@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { ShoppingBag, MapPin, Star, Tag, Filter, Search, Heart, Loader } from 'lucide-react';
 import { useMarketplace } from '@/context/MarketplaceContext';
 import ProductCard from '../cards/ProductCard';
+import { fetchShops } from '@/services/merchantsService';
 
 interface Props {
   onMerchantSelect: (merchant: any) => void;
@@ -20,14 +21,13 @@ const ShoppingListing: React.FC<Props> = ({ onMerchantSelect, onProductClick }) 
 
   // Fetch shops from API
   useEffect(() => {
-    const fetchShops = async () => {
+    const fetchShopsData = async () => {
       try {
         setLoading(true);
-        const response = await fetch('/api/merchants/shops?category=shopping');
-        if (!response.ok) {
-          throw new Error('Failed to fetch shops');
-        }
-        const data = await response.json();
+        const data = await fetchShops({
+          search: searchTerm || undefined,
+          category: selectedCategory !== 'الكل' ? selectedCategory : undefined
+        });
         setShops(data);
       } catch (error) {
         console.error('Error fetching shops:', error);
@@ -37,15 +37,11 @@ const ShoppingListing: React.FC<Props> = ({ onMerchantSelect, onProductClick }) 
       }
     };
 
-    fetchShops();
-  }, []);
+    fetchShopsData();
+  }, [searchTerm, selectedCategory]);
 
-  // Filter shops based on search and category
-  const filteredShops = shops.filter(shop => {
-    const matchesSearch = shop.name.includes(searchTerm) || shop.type.includes(searchTerm);
-    const matchesCategory = selectedCategory === 'الكل' || shop.type === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  // Filter shops based on search and category (handled by API now)
+  const filteredShops = shops;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-in fade-in slide-in-from-bottom-4">

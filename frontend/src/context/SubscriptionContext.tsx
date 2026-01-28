@@ -4,7 +4,8 @@
  */
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { UserSubscription, SubscriptionPlan, SUBSCRIPTION_PLANS, checkActivityAccess, getAvailableFeatures } from '../services/subscriptionService';
+import { UserSubscription, checkActivityAccess, getAvailableFeatures, getSubscriptionPlan } from '../services/subscriptionService';
+import { SubscriptionPlan } from '../services/subscriptionDataService';
 import { API_URL } from '@/utils/api';
 
 interface SubscriptionContextType {
@@ -24,6 +25,8 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [userSubscription, setUserSubscription] = useState<UserSubscription | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const [currentPlan, setCurrentPlan] = useState<SubscriptionPlan | null>(null);
+
   useEffect(() => {
     const loadSubscription = async () => {
       try {
@@ -32,6 +35,12 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
         if (response.ok) {
           const data = await response.json();
           setUserSubscription(data);
+          
+          // Load current plan details
+          if (data.planId) {
+            const plan = await getSubscriptionPlan(data.planId);
+            setCurrentPlan(plan);
+          }
         }
       } catch (error) {
         console.error('خطأ في جلب بيانات الاشتراك:', error);
@@ -43,13 +52,8 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     loadSubscription();
   }, []);
 
-  const currentPlan = userSubscription 
-    ? SUBSCRIPTION_PLANS.find(p => p.id === userSubscription.planId) || null
-    : null;
-
   const hasActivityAccess = (activityType: string): boolean => {
-    const result = checkActivityAccess(userSubscription, activityType);
-    return result.hasAccess;
+    return checkActivityAccess(userSubscription, activityType);
   };
 
   const getActivityFeatures = (activityType: string): string[] => {

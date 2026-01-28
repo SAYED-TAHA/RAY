@@ -45,7 +45,7 @@ const ContactView: React.FC = () => {
           </div>
           <h3 className="font-bold text-xl mb-2">راسلنا</h3>
           <p className="text-gray-600 mb-4">للشكاوى والمقترحات</p>
-          <a href="mailto:support@ray.app" className="text-xl font-bold text-orange-600 hover:underline">support@ray.app</a>
+          <a href="mailto:support@app.app" className="text-xl font-bold text-orange-600 hover:underline">support@app.app</a>
         </div>
 
         <div className="bg-green-50 p-8 rounded-3xl text-center border border-green-100 hover:shadow-lg transition">
